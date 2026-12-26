@@ -12,6 +12,9 @@ export const THRESHOLDS = {
   stillWinning: 100,
 } as const;
 
+/** At or below this, from the learner's side, a line has left them clearly worse. */
+export const POOR_POSITION = -100;
+
 /** Beyond this both moves are simply winning (or losing), so the gap means nothing. */
 const DECIDED = 1000;
 

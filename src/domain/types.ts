@@ -25,7 +25,9 @@ export interface MoveNode {
   keyAfter: PosKey;
   /** Author's text, stripped of [%...] commands. Undefined when the study says nothing. */
   comment?: string;
-  /** True when the person using the app wrote the comment or added the move. */
+  /** The learner's own words. Kept apart so the author's comment is never overwritten. */
+  note?: string;
+  /** True when the learner added this move. */
   userAdded?: boolean;
   nags: number[];
   shapes: Shape[];
@@ -33,7 +35,10 @@ export interface MoveNode {
   children: MoveNode[];
 }
 
-/** Only `theory` chapters are trained. The rest can be read. */
+/**
+ * `theory` chapters are trained by default. `exercise` chapters start from a set position and are
+ * trained only when the learner includes them. `game` and `text` chapters can only be read.
+ */
 export type ChapterKind = 'theory' | 'game' | 'exercise' | 'text';
 
 export interface Chapter {
@@ -99,6 +104,8 @@ export interface LineStep {
   uci: string;
   by: 'learner' | 'opponent';
   comment?: string;
+  /** The learner's own note on this move. */
+  note?: string;
   shapes: Shape[];
   nags: number[];
   /** Every UCI move accepted here (learner steps only); includes `uci`. */
@@ -117,6 +124,11 @@ export interface Line {
   steps: LineStep[];
   /** Index of the first step not already shown by an earlier line in course order. */
   newFrom: number;
+  /**
+   * Opponent replies after the last learner move that carry a comment or note. Nothing to play,
+   * but the text is often the verdict on the whole line, so show it once the line is done.
+   */
+  epilogues?: { nodeId: string; san: string; uci: string; fenAfter: string; comment?: string; note?: string }[];
 }
 
 export interface EngineScore {
@@ -146,6 +158,11 @@ export interface Finding extends MoveVerdict {
   nodeId: string;
   fenBefore: string;
   san: string;
+  /**
+   * The move is fine in itself, but the line has already gone wrong: the learner stands clearly
+   * worse here. Set on the first such move of a stretch; `verdict` still describes the move.
+   */
+  poorPosition?: true;
 }
 
 /** How much help the learner had. Only 'none' counts as recall. */

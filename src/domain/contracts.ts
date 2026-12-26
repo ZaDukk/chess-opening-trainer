@@ -42,11 +42,12 @@ export interface ChessApi {
   needsPromotion(fen: string, orig: string, dest: string): boolean;
 
   findDecisions(course: Course): Decision[];
-  /** Included theory chapters only, honouring `choices`; unique lines in teaching order (main lines first). */
+  /** Included theory and exercise chapters only, honouring `choices`; unique lines in teaching order (main lines first). */
   extractLines(course: Course): Line[];
-  /** Returns a new course. Adding a move that exists only updates its comment. */
-  addMove(course: Course, chapterId: string, parentId: string | null, uci: string, comment?: string): { course: Course; nodeId: string };
-  setComment(course: Course, chapterId: string, nodeId: string, comment: string): Course;
+  /** Returns a new course. Adding a move that exists only updates its note. */
+  addMove(course: Course, chapterId: string, parentId: string | null, uci: string, note?: string): { course: Course; nodeId: string };
+  /** The learner's own note; empty text removes it. The author's comment is never changed. */
+  setNote(course: Course, chapterId: string, nodeId: string, note: string): Course;
   /** Removes the node and everything after it. */
   removeMove(course: Course, chapterId: string, nodeId: string): Course;
   findNode(chapter: Chapter, nodeId: string): MoveNode | null;
@@ -59,7 +60,7 @@ export interface EngineApi {
   analyse(fen: string, opts?: { nodes?: number; multiPv?: number; signal?: AbortSignal }): Promise<EngineLine[]>;
   /** Judges a move against the engine's best. */
   judgeMove(fen: string, uci: string, opts?: { nodes?: number; signal?: AbortSignal }): Promise<MoveVerdict>;
-  /** Checks each learner move being taught; returns only doubtful and bad ones, rechecked deeper. */
+  /** Checks each learner move being taught; returns doubtful and bad ones, and the start of any stretch where the learner stands clearly worse (`poorPosition`). All are rechecked deeper. */
   scanCourse(course: Course, opts?: { onProgress?: (done: number, total: number) => void; signal?: AbortSignal }): Promise<Finding[]>;
   dispose(): void;
 }

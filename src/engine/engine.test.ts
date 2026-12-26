@@ -166,3 +166,10 @@ it('scans quickly, then rechecks suspects deeper and drops false alarms', async 
   expect(progress).toEqual([[0, 3], [1, 3], [2, 3], [3, 3]]);
   expect(searches.filter((s) => s.includes(`nodes ${SCAN_NODES.deep}`))).toHaveLength(4);
 });
+
+it('warns once where a line leaves the learner worse without a poor move', async () => {
+  const course = createCourse(parseStudy('[ChapterName "A"]\n[Orientation "black"]\n\n1. e4 c5 2. d4 a6 3. c4 h6 *', { type: 'pgn' }), 'black');
+  const { connect } = fake((_go, fen) => (fen === AFTER_E4 ? answer(-20, 'c7c5') : answer(-130, fen.includes('2PPP3') ? 'h7h6' : 'a7a6')));
+  const findings = await createEngine(connect).scanCourse(course);
+  expect(findings).toEqual([expect.objectContaining({ san: 'a6', verdict: 'good', scoreForMover: -130, poorPosition: true })]);
+});

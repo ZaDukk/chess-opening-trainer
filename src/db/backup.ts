@@ -49,7 +49,7 @@ const color = oneOf('white', 'black');
 const shapes = list(object({ orig: text, dest: optional(text), color: oneOf('green', 'red', 'yellow', 'blue') }));
 const moveNode: Check = object({
   id, san: id, uci: id, fenAfter: id, keyAfter: id,
-  comment: optional(text), userAdded: optional(bool), nags: list(number), shapes,
+  comment: optional(text), note: optional(text), userAdded: optional(bool), nags: list(number), shapes,
   children: (v, path) => list(moveNode)(v, path),
 });
 const course = object({

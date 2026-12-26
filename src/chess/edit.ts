@@ -39,11 +39,11 @@ const withChildren = (course: Course, chapterId: string, children: MoveNode[]): 
   chapters: course.chapters.map((c) => (c.id === chapterId ? { ...c, children } : c)),
 });
 
-export function setComment(course: Course, chapterId: string, nodeId: string, comment: string): Course {
+export function setNote(course: Course, chapterId: string, nodeId: string, note: string): Course {
   const chapter = getChapter(course, chapterId);
-  const text = comment.trim();
-  if ((requireNode(chapter, nodeId).comment ?? '') === text) return course;
-  return withChildren(course, chapterId, editNode(chapter.children, nodeId, ({ comment: _old, ...node }) => (text ? { ...node, comment: text, userAdded: true } : node)));
+  const text = note.trim();
+  if ((requireNode(chapter, nodeId).note ?? '') === text) return course;
+  return withChildren(course, chapterId, editNode(chapter.children, nodeId, ({ note: _old, ...node }) => (text ? { ...node, note: text } : node)));
 }
 
 export function removeMove(course: Course, chapterId: string, nodeId: string): Course {
@@ -53,17 +53,17 @@ export function removeMove(course: Course, chapterId: string, nodeId: string): C
 }
 
 /** Throws when the move is illegal or the parent doesn't exist. */
-export function addMove(course: Course, chapterId: string, parentId: string | null, uci: string, comment?: string): { course: Course; nodeId: string } {
+export function addMove(course: Course, chapterId: string, parentId: string | null, uci: string, note?: string): { course: Course; nodeId: string } {
   const chapter = getChapter(course, chapterId);
   const parent = parentId ? requireNode(chapter, parentId) : null;
   const played = playMove(parent ? parent.fenAfter : chapter.startFen, uci);
   if (!played) throw new Error(`Illegal move: ${uci}`);
   const nodeId = parent ? `${parent.id} ${played.uci}` : played.uci;
-  if (findNode(chapter, nodeId)) return { course: comment === undefined ? course : setComment(course, chapterId, nodeId, comment), nodeId };
+  if (findNode(chapter, nodeId)) return { course: note === undefined ? course : setNote(course, chapterId, nodeId, note), nodeId };
 
   const node: MoveNode = { id: nodeId, ...played, userAdded: true, nags: [], shapes: [], children: [] };
-  const text = comment?.trim();
-  if (text) node.comment = text;
+  const text = note?.trim();
+  if (text) node.note = text;
   const children = parent
     ? editNode(chapter.children, parent.id, (p) => ({ ...p, children: [...p.children, node] }))
     : [...chapter.children, node];

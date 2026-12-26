@@ -6,7 +6,7 @@ import { createCourse, parseStudy } from '../import/index';
 import { isDiscouraged } from './discouraged';
 import * as api from './index';
 
-const { findDecisions, extractLines, addMove, setComment, removeMove, findNode } = api satisfies ChessApi;
+const { findDecisions, extractLines, addMove, setNote, removeMove, findNode } = api satisfies ChessApi;
 
 const course = (...moves: string[]): Course =>
   createCourse(parseStudy(moves.map((m, i) => `[ChapterName "C${i}"]\n[Orientation "black"]\n\n${m} *`).join('\n\n'), { type: 'lichess', studyId: 'testtest' }), 'black');
@@ -98,6 +98,20 @@ describe('extractLines and findDecisions', () => {
     for (const line of lines) expect(later.map((l) => l.id)).toContain(line.id);
   });
 
+  it("keeps the author's words on a closing opponent move", () => {
+    const lines = extractLines(course('1. e4 c5 2. Nf3 { Fine for Black. } (2. c3 { Solid. }) (2. b3)'));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.steps.map((s) => s.san)).toEqual(['e4', 'c5']);
+    expect(lines[0]!.epilogues).toMatchObject([{ san: 'Nf3', comment: 'Fine for Black.' }, { san: 'c3', comment: 'Solid.' }]);
+  });
+
+  it('trains a set position only when included', () => {
+    const c = createCourse(parseStudy('[ChapterName "Endgame"]\n[Orientation "black"]\n[SetUp "1"]\n[FEN "4k3/4p3/8/8/8/8/4P3/4K3 b - - 0 1"]\n\n1... e5 2. e4 Ke7 *', { type: 'pgn' }), 'black');
+    expect(c.chapters[0]).toMatchObject({ kind: 'exercise', included: false });
+    expect(sans(c)).toEqual([]);
+    expect(sans({ ...c, chapters: c.chapters.map((x) => ({ ...x, included: true })) })).toEqual(['e5 e4 Ke7']);
+  });
+
   it('works on the fixture study', () => {
     const c = createCourse(parseStudy(readFileSync('tests/fixtures/mini-repertoire.pgn', 'utf8'), { type: 'lichess', studyId: 'abcd1234' }), 'black');
     expect(sans(c)[0]).toBe('e4 c5 Nf3 g6 d4 cxd4 Nxd4 Bg7');
@@ -119,25 +133,28 @@ describe('editing', () => {
   it('adds a move without changing the original', () => {
     const { course: next, nodeId } = addMove(c, id, 'e2e4 c7c5', 'b1c3', ' Closed. ');
     expect(nodeId).toBe('e2e4 c7c5 b1c3');
-    expect(node(next, nodeId)).toMatchObject({ san: 'Nc3', comment: 'Closed.', userAdded: true });
+    expect(node(next, nodeId)).toMatchObject({ san: 'Nc3', note: 'Closed.', userAdded: true });
     expect(node(c, nodeId)).toBeNull();
     expect(addMove(c, id, null, 'd2d4').nodeId).toBe('d2d4');
   });
-  it('only updates the comment of a move that exists', () => {
-    const { course: next } = addMove(c, id, null, 'e2e4', 'Mine');
-    expect(node(next, 'e2e4')).toMatchObject({ comment: 'Mine', userAdded: true });
+  it("keeps a note beside the author's comment", () => {
+    const said = course('1. e4 { Author. } c5');
+    const { course: next } = addMove(said, said.chapters[0]!.id, null, 'e2e4', 'Mine');
+    expect(node(next, 'e2e4')).toMatchObject({ comment: 'Author.', note: 'Mine' });
+    expect(node(next, 'e2e4')).not.toHaveProperty('userAdded');
     expect(node(next, 'e2e4')!.children).toHaveLength(1);
-    expect(addMove(c, id, null, 'e2e4').course).toBe(c);
+    expect(extractLines(next)[0]!.steps[0]).toMatchObject({ comment: 'Author.', note: 'Mine' });
+    expect(addMove(said, said.chapters[0]!.id, null, 'e2e4').course).toBe(said);
   });
   it('rejects illegal moves and unknown places', () => {
     expect(() => addMove(c, id, null, 'e2e5')).toThrow('Illegal');
     expect(() => addMove(c, 'nope', null, 'e2e4')).toThrow('No chapter');
     expect(() => removeMove(c, id, 'a2a3')).toThrow('No move');
   });
-  it('clears a comment and removes a branch', () => {
-    const noted = setComment(c, id, 'e2e4 c7c5', 'Hi');
-    expect(node(noted, 'e2e4 c7c5')!.comment).toBe('Hi');
-    expect(node(setComment(noted, id, 'e2e4 c7c5', ' '), 'e2e4 c7c5')).not.toHaveProperty('comment');
+  it('clears a note and removes a branch', () => {
+    const noted = setNote(c, id, 'e2e4 c7c5', 'Hi');
+    expect(node(noted, 'e2e4 c7c5')!.note).toBe('Hi');
+    expect(node(setNote(noted, id, 'e2e4 c7c5', ' '), 'e2e4 c7c5')).not.toHaveProperty('note');
     expect(node(removeMove(c, id, 'e2e4 c7c5 g1f3'), 'e2e4 c7c5')!.children).toEqual([]);
   });
 });

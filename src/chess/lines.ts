@@ -16,7 +16,7 @@ interface LearnerPosition {
   options: Map<string, Option>;
 }
 
-const trainedChapters = (course: Course): Chapter[] => course.chapters.filter((c) => c.included && c.kind === 'theory');
+const trainedChapters = (course: Course): Chapter[] => course.chapters.filter((c) => c.included && (c.kind === 'theory' || c.kind === 'exercise'));
 
 /** Every learner position in the trained chapters, merged so transpositions share one entry. */
 function indexPositions(course: Course): Map<PosKey, LearnerPosition> {
@@ -90,6 +90,7 @@ function walkTrained(
           accepted,
         };
         if (comment) step.comment = comment;
+        if (node.note) step.note = node.note;
         visit(node.children, node.fenAfter, node.keyAfter, [...steps, step]);
       }
     };
@@ -164,11 +165,21 @@ function nameLine(steps: LineStep[], newFrom: number, taken: Set<string>): strin
 
 export function extractLines(course: Course): Line[] {
   const paths: (Path & { moves: string })[] = [];
+  const epilogues = new Map<string, NonNullable<Line['epilogues']>>();
   walkTrained(course, indexPositions(course), ({ chapter, steps, complete }) => {
     const end = steps.findLastIndex((s) => s.by === 'learner') + 1;
     if (end === 0) return;
     const kept = steps.slice(0, end);
-    paths.push({ chapter, steps: kept, complete: complete && end === steps.length, moves: `${chapter.startKey}|${kept.map((s) => s.uci).join(' ')}` });
+    const moves = `${chapter.startKey}|${kept.map((s) => s.uci).join(' ')}`;
+    const last = steps[end];
+    if (last && (last.comment || last.note)) {
+      const said = epilogues.get(moves) ?? [];
+      if (!said.some((e) => e.uci === last.uci && e.comment === last.comment && e.note === last.note)) {
+        const { nodeId, san, uci, fenAfter, comment, note } = last;
+        epilogues.set(moves, [...said, { nodeId, san, uci, fenAfter, ...(comment ? { comment } : {}), ...(note ? { note } : {}) }]);
+      }
+    }
+    paths.push({ chapter, steps: kept, complete: complete && end === steps.length, moves });
   });
 
   // A line cut short that another line continues would only be a stub.
@@ -187,7 +198,17 @@ export function extractLines(course: Course): Line[] {
     if (!taken) names.set(chapter.id, (taken = new Set()));
     const name = nameLine(steps, newFrom, taken);
     taken.add(name);
-    lines.push({ id: hash(`${course.id}|${moves}`), courseId: course.id, chapterId: chapter.id, name, startFen: chapter.startFen, steps, newFrom });
+    const closing = epilogues.get(moves);
+    lines.push({
+      id: hash(`${course.id}|${moves}`),
+      courseId: course.id,
+      chapterId: chapter.id,
+      name,
+      startFen: chapter.startFen,
+      steps,
+      newFrom,
+      ...(closing ? { epilogues: closing } : {}),
+    });
   }
   return lines;
 }
