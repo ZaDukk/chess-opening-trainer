@@ -139,8 +139,13 @@ export interface CourseStats { lines: number; drilling: number; learning: number
 export interface StoreApi {
   listCourses(): Promise<Course[]>;
   getCourse(id: string): Promise<Course | undefined>;
-  /** Re-saving a course keeps progress for lines and positions that still exist. */
+  /**
+   * Re-saving a course keeps progress for lines and positions that still exist. A learned line that
+   * grew keeps its known part in the drill pool; a position whose answer changed starts afresh.
+   */
   saveCourse(course: Course): Promise<void>;
+  /** Edits the stored course, not a copy that may be out of date. Rejects if it was deleted. Returns the saved course. */
+  updateCourse(id: string, edit: (latest: Course) => Course): Promise<Course>;
   deleteCourse(id: string): Promise<void>;
   /** Stages for every current line of the course. */
   getProgress(courseId: string): Promise<Map<string, LineProgress>>;

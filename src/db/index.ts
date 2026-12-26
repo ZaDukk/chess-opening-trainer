@@ -2,7 +2,7 @@ import { extractLines } from '../chess';
 import type { CourseStats, SessionEffect } from '../domain/contracts';
 import type { CardRecord, Course, Line, LineProgress, PosKey, ReviewLogRecord } from '../domain/types';
 import {
-  applyAttempt, applyRecall, buildDrillQueue, computeStages, drillCards, isDue, learnerKeys, newCard, recallCounts,
+  applyAttempt, applyRecall, buildDrillQueue, computeStages, drillableLines, drillCards, isDue, newCard, recallCounts,
   retrievability, unlockAnyway,
 } from '../learning';
 import { BACKUP_FORMAT, BACKUP_VERSION, parseBackup, type Backup } from './backup';
@@ -40,21 +40,86 @@ export async function getCourse(id: string): Promise<Course | undefined> {
 }
 
 export async function saveCourse(course: Course): Promise<void> {
-  const lines = extractLines(course);
-  await db.transaction('rw', [db.courses, db.progress, db.cards], async () => {
-    const previous = await db.courses.get(course.id);
-    await db.courses.put(course);
-    if (!previous) return;
+  await db.transaction('rw', [db.courses, db.progress, db.cards], () => writeCourse(course, Date.now()));
+}
 
-    // Rows for lines that disappeared are kept: they cost nothing and count again if the line comes back.
-    const oldIds = new Set(extractLines(previous).map((line) => line.id));
-    const cardIds = new Set(await db.cards.where('courseId').equals(course.id).primaryKeys());
-    for (const line of lines) {
-      const known = learnerKeys(line).every((key) => cardIds.has(cardId(course.id, key)));
-      if (oldIds.has(line.id) || !known || (await db.progress.get([course.id, line.id]))) continue;
-      await db.progress.add({ lineId: line.id, courseId: course.id, stage: 'drilling', cleanRecalls: 0, unlockedAt: Date.now() });
-    }
+export async function updateCourse(id: string, edit: (latest: Course) => Course): Promise<Course> {
+  return db.transaction('rw', [db.courses, db.progress, db.cards], async () => {
+    const latest = await db.courses.get(id);
+    if (!latest) throw new Error('This course no longer exists.');
+    const next = edit(latest);
+    await writeCourse(next, Date.now());
+    return next;
   });
+}
+
+const learnerSteps = (line: Line) => line.steps.filter((s) => s.by === 'learner');
+/** Knowing a position means knowing its answer, so both identify what was learned. */
+const answerId = (step: Line['steps'][number]) => `${step.keyBefore}|${step.uci}`;
+const movesOf = (line: Line) => line.steps.map((s) => s.uci);
+const startsWith = (line: Line, start: Line) => line.startFen === start.startFen && movesOf(start).every((uci, i) => line.steps[i]?.uci === uci);
+
+/** Must run inside a transaction. Rows for lines that disappeared are kept: they cost nothing and count again if the line comes back. */
+async function writeCourse(course: Course, now: number): Promise<void> {
+  const previous = await db.courses.get(course.id);
+  await db.courses.put(course);
+  if (!previous) return;
+
+  const lines = extractLines(course);
+  const before = extractLines(previous);
+  const rows = new Map((await db.progress.where('courseId').equals(course.id).toArray()).map((p) => [p.lineId, p]));
+  const cards = new Set((await db.cards.where('courseId').equals(course.id).toArray()).map((c) => c.key));
+
+  // A card remembers how well one answer is known. If that answer is no longer accepted, its schedule means nothing.
+  const accepted = acceptedMoves(lines);
+  for (const [key, moves] of acceptedMoves(before)) {
+    const now = accepted.get(key);
+    if (!now || !cards.has(key) || [...moves].some((uci) => now.has(uci))) continue;
+    await db.cards.delete(cardId(course.id, key));
+    cards.delete(key);
+  }
+
+  const known = new Set(drillableLines(before, rows).flatMap(learnerSteps).filter((s) => cards.has(s.keyBefore)).map(answerId));
+  const isNew = (line: Line) => !rows.has(line.id);
+  const put = async (row: LineProgress) => {
+    rows.set(row.lineId, row);
+    await db.progress.put(row);
+  };
+
+  const oldIds = new Set(before.map((line) => line.id));
+  for (const line of lines) {
+    if (!isNew(line) || oldIds.has(line.id) || !learnerSteps(line).every((s) => known.has(answerId(s)))) continue;
+    await put({ lineId: line.id, courseId: course.id, stage: 'drilling', cleanRecalls: 0, unlockedAt: now });
+  }
+
+  // Lines that grew out of started ones. Whatever was in the drill pool stays there.
+  const covered = new Set(drillableLines(lines, rows).flatMap(learnerSteps).map(answerId));
+  for (const line of lines) {
+    if (!isNew(line) || oldIds.has(line.id)) continue;
+    let knownUntil = 0;
+    let orphaned = false;
+    for (const [i, step] of line.steps.entries()) {
+      if (step.by !== 'learner') continue;
+      if (!known.has(answerId(step))) break;
+      knownUntil = i + 1;
+      orphaned ||= !covered.has(answerId(step));
+    }
+    const started = before.some((old) => rows.get(old.id)?.stage === 'learning' && !lines.some((l) => l.id === old.id) && startsWith(line, old));
+    if (!orphaned && !started) continue;
+    await put({ lineId: line.id, courseId: course.id, stage: 'learning', cleanRecalls: 0, ...(orphaned ? { knownUntil } : {}) });
+    if (orphaned) for (const step of learnerSteps(line).filter((s) => known.has(answerId(s)))) covered.add(answerId(step));
+  }
+
+  // Everything in the drill pool needs a card, e.g. after switching a move and switching back.
+  for (const key of new Set(drillableLines(lines, rows).flatMap(learnerSteps).map((s) => s.keyBefore))) {
+    if (!cards.has(key)) await db.cards.put(newCard(course.id, key, now));
+  }
+}
+
+function acceptedMoves(lines: Line[]): Map<PosKey, Set<string>> {
+  const result = new Map<PosKey, Set<string>>();
+  for (const step of lines.flatMap(learnerSteps)) result.set(step.keyBefore, new Set([...(result.get(step.keyBefore) ?? []), ...step.accepted]));
+  return result;
 }
 
 export async function deleteCourse(id: string): Promise<void> {
@@ -106,7 +171,7 @@ async function recordFinish(courseId: string, effect: Extract<SessionEffect, { t
 
   let after = before;
   if (mode === 'recall') after = applyRecall(before, clean, now, otherLineSince);
-  else if (before.stage !== 'drilling') after = { ...before, stage: 'learning' };
+  else if (mode !== 'drill' && before.stage !== 'drilling') after = { ...before, stage: 'learning' };
 
   await db.progress.put(after);
   await db.runs.add({ courseId, lineId, mode, clean, counted, at: now });

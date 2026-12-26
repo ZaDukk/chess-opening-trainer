@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionEffect, SessionMode, StoreApi } from '../domain/contracts';
 import { linesOf, makeCourse } from '../learning/testkit';
 import * as store from './index';
@@ -21,6 +21,7 @@ const finished = (lineId: string, mode: SessionMode = 'recall', clean = true): S
   ({ type: 'finished', lineId, mode, clean });
 const logsOf = (id: string) => db.logs.where('courseId').equals(id).toArray();
 
+afterEach(() => void vi.useRealTimers());
 beforeEach(async () => {
   await db.transaction('rw', allTables, () => Promise.all(allTables.map((t) => t.clear())));
   await api.saveCourse(course);
@@ -115,10 +116,53 @@ describe('saving an edited course', () => {
     const edited = makeCourse('c', { one: ['a b', 'a b c d x y', 'a b e f'], two: ['g h i=T j', 'i h g=T j'] });
     await api.saveCourse(edited);
     const stages = [...(await api.getProgress('c')).values()].map((p) => p.stage);
-    expect(stages).toEqual(['drilling', 'available', 'locked', 'available', 'locked']);
+    expect(stages).toEqual(['drilling', 'learning', 'locked', 'available', 'locked']);
     expect(await api.getCards('c')).toEqual(cards);
     await api.saveCourse(course);
     expect((await api.getProgress('c')).get(first)).toMatchObject({ stage: 'drilling', cleanRecalls: 3 });
+  });
+
+  it('keeps drilling the known part of a line that grew, until the rest is learned', async () => {
+    await learn(first, T0);
+    const cards = await api.getCards('c');
+    const grown = makeCourse('c', { one: ['a b c d x y', 'a b e f'], two: ['g h i=T j', 'i h g=T j'] });
+    const longer = linesOf(grown)[0]!.id;
+    await api.saveCourse(grown);
+    expect((await api.getProgress('c')).get(longer)).toMatchObject({ stage: 'learning', cleanRecalls: 0, knownUntil: 4 });
+    expect(await api.getCards('c')).toEqual(cards);
+    vi.setSystemTime(T0 + 300 * DAY);
+    expect((await api.drillQueue('c')).map((q) => q.line.steps.map((s) => s.uci).join(' '))).toEqual(['a b c d']);
+    await api.recordEffect('c', finished(longer, 'drill'), Date.now());
+    expect((await api.getProgress('c')).get(longer)).toMatchObject({ stage: 'learning', knownUntil: 4 });
+
+    // Growing again, and a backup, keep it too.
+    const again = makeCourse('c', { one: ['a b c d x y v w', 'a b e f'], two: ['g h i=T j', 'i h g=T j'] });
+    await api.saveCourse(again);
+    expect((await api.drillQueue('c')).map((q) => q.line.steps.length)).toEqual([4]);
+    await api.importBackup(await api.exportBackup());
+    expect((await api.drillQueue('c')).map((q) => q.line.steps.length)).toEqual([4]);
+  });
+
+  it('starts a position afresh when its answer changes, both ways', async () => {
+    await learn(first, T0);
+    const key = [...(await api.getCards('c')).keys()][1]!;
+    const switched = makeCourse('c', { one: ['a b c z', 'a b e f'], two: ['g h i=T j', 'i h g=T j'] });
+    await api.saveCourse(switched);
+    expect((await api.getProgress('c')).get(linesOf(switched)[0]!.id)?.stage).not.toBe('drilling');
+    expect((await api.getCards('c')).has(key)).toBe(false);
+    vi.setSystemTime(T0 + 60 * DAY);
+    await api.saveCourse(course);
+    expect((await api.getProgress('c')).get(first)?.stage).toBe('drilling');
+    expect((await api.getCards('c')).get(key)).toMatchObject({ due: T0 + 60 * DAY, lapses: 0 });
+  });
+
+  it('edits the stored course, not a stale copy', async () => {
+    await api.updateCourse('c', (c) => ({ ...c, title: 'One' }));
+    const saved = await api.updateCourse('c', (c) => ({ ...c, title: `${c.title}, two` }));
+    expect(saved.title).toBe('One, two');
+    expect(await api.getCourse('c')).toEqual(saved);
+    await api.deleteCourse('c');
+    await expect(api.updateCourse('c', (c) => c)).rejects.toThrow('no longer exists');
   });
 
   it('does not promote existing lines or touch other courses', async () => {

@@ -9,11 +9,21 @@ export function learnerKeys(line: Line): PosKey[] {
   return [...new Set(line.steps.filter((s) => s.by === 'learner').map((s) => s.keyBefore))];
 }
 
-/** Cards that belong to the drill pool, i.e. to at least one unlocked line. */
+/** What can be drilled: learned lines, and the learned start of lines that have since grown. */
+export function drillableLines(lines: Line[], progress: Map<string, LineProgress>): Line[] {
+  return lines.flatMap((line) => {
+    const p = progress.get(line.id);
+    if (p?.stage === 'drilling') return line;
+    if (!p?.knownUntil) return [];
+    const { epilogues: _notYet, ...rest } = line;
+    return { ...rest, steps: line.steps.slice(0, p.knownUntil) };
+  });
+}
+
+/** Cards that belong to the drill pool, i.e. to at least one drillable line. */
 export function drillCards(lines: Line[], progress: Map<string, LineProgress>, cards: Map<PosKey, CardRecord>): Map<PosKey, CardRecord> {
   const pool = new Map<PosKey, CardRecord>();
-  for (const line of lines) {
-    if (progress.get(line.id)?.stage !== 'drilling') continue;
+  for (const line of drillableLines(lines, progress)) {
     for (const key of learnerKeys(line)) {
       const card = cards.get(key);
       if (card) pool.set(key, card);
@@ -26,8 +36,7 @@ export function buildDrillQueue(
   lines: Line[], progress: Map<string, LineProgress>, cards: Map<PosKey, CardRecord>, now: number, max = 10,
 ): { line: Line; autoUntil: number }[] {
   const due = new Set([...drillCards(lines, progress, cards)].filter(([, card]) => isDue(card, now)).map(([key]) => key));
-  const candidates = lines
-    .filter((line) => progress.get(line.id)?.stage === 'drilling')
+  const candidates = drillableLines(lines, progress)
     .map((line) => ({ line, keys: learnerKeys(line).filter((key) => due.has(key)) }));
 
   // Greedy cover. Without transpositions this is the minimum; ties go to course order.

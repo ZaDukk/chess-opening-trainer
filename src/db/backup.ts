@@ -68,7 +68,7 @@ const log = object({
 const progress = object({
   lineId: id, courseId: id, stage: oneOf('locked', 'available', 'learning', 'drilling'),
   cleanRecalls: (v, path) => { if (![0, 1, 2, 3].includes(v as number)) fail(path, '0 to 3'); },
-  lastCleanAt: optional(number), unlockedAt: optional(number),
+  lastCleanAt: optional(number), unlockedAt: optional(number), knownUntil: optional(count),
 });
 const run = object({
   id: rowId, courseId: id, lineId: id, mode: oneOf('watch', 'guided', 'recall', 'drill'), clean: bool, counted: bool, at: number,

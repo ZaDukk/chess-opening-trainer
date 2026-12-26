@@ -259,11 +259,16 @@ function warnUntrained(study: ParsedStudy): void {
   if (unused.length > max) study.warnings.push(`${unused.length - max} more chapters add no lines for the same reasons. This study may cover several openings: pick the chapters and moves you want.`);
 }
 
-/** The id depends on the study and side, so importing a newer version updates the same course. */
+const allMoves = (nodes: MoveNode[]): string => nodes.map((n) => `${n.uci}(${allMoves(n.children)})`).join('');
+
+/**
+ * The id depends on the study and side, so importing a newer version updates the same course.
+ * An untitled PGN has nothing else to go by, so only the very same moves count as the same course.
+ */
 export function createCourse(study: ParsedStudy, side: Color): Course {
   const { source, title } = study;
   const identity = source.studyId
     ? `lichess-${source.studyId}`
-    : `pgn-${hash([title, ...source.authors, ...(title === DEFAULT_TITLE ? study.chapters.map((c) => `${c.name}:${c.children[0]?.san}`) : [])].join('|'))}`;
+    : `pgn-${hash([title, ...source.authors, ...(title === DEFAULT_TITLE ? study.chapters.map((c) => `${c.name}:${allMoves(c.children)}`) : [])].join('|'))}`;
   return { id: `${identity}-${side}`, title, source, side, importedAt: Date.now(), chapters: study.chapters, choices: {} };
 }

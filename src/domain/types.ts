@@ -201,4 +201,9 @@ export interface LineProgress {
   cleanRecalls: number;
   lastCleanAt?: number;
   unlockedAt?: number;
+  /**
+   * Set when a learned line grew: the steps before this index stay in the drill pool while the
+   * learner works on the rest. Ignored once the line is 'drilling'.
+   */
+  knownUntil?: number;
 }
