@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { deleteCourse, saveCourse, unlockLine } from '../../db';
+import { deleteCourse, unlockLine, updateCourse } from '../../db';
 import type { Chapter, Finding, Line } from '../../domain/types';
 import { Board } from '../components/Board';
 import { Confirm, Failed, Loading, Notice, PageHead, stageText, StageMedal } from '../components/bits';
@@ -48,7 +48,7 @@ function CourseView({ data, reload }: { data: CourseData; reload: () => void }) 
     }
   };
   const include = (chapterId: string, on: boolean) =>
-    attempt(() => saveCourse({ ...course, chapters: withIncluded(course.chapters, { [chapterId]: on }) }));
+    attempt(() => updateCourse(course.id, (latest) => ({ ...latest, chapters: withIncluded(latest.chapters, { [chapterId]: on }) })));
   const detail = selected && <LineDetail data={data} line={selected} />;
 
   return (

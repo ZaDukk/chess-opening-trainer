@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { saveCourse } from '../../db';
+import { updateCourse } from '../../db';
 import type { Course } from '../../domain/types';
 import { Failed, Loading, Notice, PageHead } from '../components/bits';
 import { Decisions } from '../components/Decisions';
@@ -25,10 +25,10 @@ export function ChoicesPage({ id }: { id: string }) {
       <Decisions
         course={course}
         onChange={(choices) => {
-          const next = { ...course, choices };
-          setEdited(next);
+          const changed = Object.fromEntries(Object.entries(choices).filter(([key, moves]) => course.choices[key] !== moves));
+          setEdited({ ...course, choices });
           setFailed(undefined);
-          saveCourse(next).catch((e) => setFailed(asError(e)));
+          updateCourse(id, (latest) => ({ ...latest, choices: { ...latest.choices, ...changed } })).catch((e) => setFailed(asError(e)));
         }}
       />
     </div>

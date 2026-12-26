@@ -247,7 +247,7 @@ progress::-moz-progress-bar { background: var(--accent-ink); }
   .decide-board { max-width: 27rem; width: 100%; }
   /* Board on top, words below, main button always in reach. */
   .train {
-    --board: min(100vw, 100dvh - 15rem);
+    --board: min(100vw, 100dvh - 24rem);
     grid-template-columns: minmax(0, 1fr); padding: 0 0 5rem;
     grid-template-areas: 'head' 'track' 'board' 'side';
   }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { playMove } from '../../chess';
+import { extractLines, playMove } from '../../chess';
 import { drillQueue, recordEffect, unlockLine } from '../../db';
 import type { SessionEvent, SessionMode, SessionState } from '../../domain/contracts';
 import type { Course, Line, LineStep, Shape } from '../../domain/types';
@@ -89,7 +89,7 @@ function LearnDone({ data, line, mode, result, again }: { data: CourseData; line
   const pick = pickLine(after.data.lines, after.data.progress, Date.now(), line.id);
   const toCourse = { label: 'Back to the course', run: () => go(to.course(course.id)) };
   const another = pick && {
-    label: pickTitle(pick),
+    label: pickTitle(pick, course),
     run: async () => {
       if (pick.unlock) await unlockLine(course.id, pick.line.id);
       go(to.learn(course.id, pick.line.id, pick.mode));
@@ -256,7 +256,7 @@ function Runner({ course, line, mode, autoUntil, tally, renderDone }: RunnerProp
   const live = useRef(state);
   const saved = useRef<Promise<unknown>>(Promise.resolve());
   const [saveError, setSaveError] = useState<Error>();
-  const [begun, setBegun] = useState(!(mode === 'watch' && chapter?.intro && line.newFrom === 0));
+  const [begun, setBegun] = useState(() => !(mode === 'watch' && chapter?.intro && extractLines(course).find((l) => l.chapterId === line.chapterId)?.id === line.id));
   const [look, setLook] = useState<number | null>(null);
   const [reply, setReply] = useState<string | null>(null);
   const [flash, setFlash] = useState<Flash>();
@@ -287,8 +287,10 @@ function Runner({ course, line, mode, autoUntil, tally, renderDone }: RunnerProp
   const played = steps[ply - 1];
   const side = course.side;
 
-  const play = (uci: string) => {
+  const play = (played: string) => {
     if (phase !== 'await' || !step) return;
+    // Castling can arrive as king-takes-rook; the study always has the king's two-square move.
+    const uci = playMove(step.fenBefore, played)?.uci ?? played;
     setLook(null);
     const right = uci === step.uci || step.accepted.includes(uci);
     setReveal(false);
@@ -352,7 +354,7 @@ function Runner({ course, line, mode, autoUntil, tally, renderDone }: RunnerProp
       return { fen: wrong?.fenAfter ?? step.fenBefore, last: state.wrongUci, shapes: [] };
     }
     const now = { fen: played?.fenAfter ?? line.startFen, last: played?.uci };
-    if (ply === 0) return { ...now, shapes: chapter?.introShapes ?? [] };
+    if (ply === 0) return { ...now, shapes: testing ? [] : (chapter?.introShapes ?? []) };
     // The author's arrows often point at the answer, so a test hides them until the run is over.
     if (phase === 'await') {
       return { ...now, shapes: testing || hint === 'arrow' ? [] : (played?.shapes ?? []), pointer: hint === 'arrow' ? step?.uci : undefined };

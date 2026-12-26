@@ -33,8 +33,8 @@ A rough route, kept by the orchestrator (the main session). Tick items as they l
 - [x] Course page *(ui-game)*
 - [x] Training screen *(ui-game)*
 - [x] Line editor with engine check *(ui-game)*
-- [ ] Browser tests and stage report, including Stockfish from the production build and a live import *(reviewer)*
-- [ ] Fixes from review *(owning agent)*
+- [x] Browser tests and stage report, including Stockfish from the production build and a live import *(reviewer)*
+- [x] Fixes from review *(orchestrator)*
 - [x] CI: type-check, unit tests, build, browser tests *(orchestrator)*
 
 **Gate: the user tries it.** Their feedback is triaged into items here before stage 4 starts.

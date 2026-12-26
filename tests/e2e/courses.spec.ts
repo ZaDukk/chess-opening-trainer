@@ -85,9 +85,7 @@ test('phone width: nothing spills over and a line can be played', async ({ page 
   expect(await spill()).toBe(0);
 });
 
-/* Known defects, reported in the stage 3 review. Each fails today; remove `.fail` with the fix. */
-
-test.fail('switching to a move never learned does not mark it learned', async ({ page }) => {
+test('switching to a move never learned does not mark it learned', async ({ page }) => {
   await pastePgn(page, `[Event "Fork"]
 [StudyName "Fork"]
 [ChapterName "Fork"]
@@ -108,7 +106,7 @@ test.fail('switching to a move never learned does not mark it learned', async ({
   await expect(page.locator('.stop-stage')).not.toHaveText('In your drill pool', { timeout: 500 });
 });
 
-test.fail('adding a move to a learned line keeps its known moves in the drill pool', async ({ page }) => {
+test('adding a move to a learned line keeps its known moves in the drill pool', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-01-05T10:00:00') });
   await importStudy(page);
   for (let i = 0; i < 3; i++) {
@@ -128,7 +126,7 @@ test.fail('adding a move to a learned line keeps its known moves in the drill po
   await expect(page.locator('.course-next h2')).toContainText('due', { timeout: 1000 });
 });
 
-test.fail('two different PGNs without headers become two courses', async ({ page }) => {
+test('two different PGNs without headers become two courses', async ({ page }) => {
   for (const pgn of ['1. e4 c5 2. Nf3 g6 *', '1. e4 e5 2. Nf3 Nc6 *']) {
     await pastePgn(page, pgn);
     await page.getByRole('button', { name: /Add the course|Update the course/ }).click();
@@ -137,7 +135,7 @@ test.fail('two different PGNs without headers become two courses', async ({ page
   expect((await stored(page)).courses).toHaveLength(2);
 });
 
-test.fail('tablet width: the explanation is not hidden behind the buttons', async ({ page }) => {
+test('tablet width: the explanation is not hidden behind the buttons', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await importStudy(page);
   await openLine(page, 'Main line', 'watch');
@@ -159,4 +157,21 @@ test('the board answers to typed moves and keeps focus sensible', async ({ page 
   }
   await expect(page.locator('.panel.done .btn-main')).toBeFocused();
   await expect(page.locator('.sr[aria-live=polite]')).toContainText('Line finished.');
+});
+
+test('an out-of-date tab does not undo changes made in another', async ({ page, context }) => {
+  await importStudy(page);
+  const other = await context.newPage();
+  await other.goto(`/#/course/${COURSE_ID}`);
+  await expect(other.locator('.course-next')).toBeVisible();
+
+  await page.goto(`/#/course/${COURSE_ID}/edit/chapOpen/${encodeURIComponent('e2e4 c7c5')}`);
+  await page.getByRole('button', { name: 'Write a note' }).click();
+  await page.locator('.panel textarea').fill('My own words');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByText('My own words')).toBeVisible();
+
+  await other.getByRole('button', { name: 'Park it' }).first().click();
+  await expect.poll(async () => JSON.stringify((await stored(page)).courses)).toContain('"included":false');
+  expect(JSON.stringify((await stored(page)).courses)).toContain('My own words');
 });

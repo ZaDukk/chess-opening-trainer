@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addMove, findNode, playMove, posKey, removeMove, setNote, turnOf } from '../../chess';
-import { saveCourse } from '../../db';
+import { updateCourse } from '../../db';
 import type { Chapter, Course, EngineLine, MoveNode, MoveVerdict } from '../../domain/types';
 import { analyse, dispose, judgeMove } from '../../engine';
 import { Board } from '../components/Board';
@@ -26,10 +26,7 @@ export function EditorPage({ id, chapterId, nodeId }: { id: string; chapterId: s
       course={course}
       chapter={chapter}
       nodeId={nodeId && findNode(chapter, nodeId) ? nodeId : null}
-      onSave={async (next) => {
-        await saveCourse(next);
-        setEdited(next);
-      }}
+      onSave={async (edit) => setEdited(await updateCourse(id, edit))}
     />
   );
 }
@@ -38,7 +35,7 @@ const parentOf = (id: string) => id.split(' ').slice(0, -1).join(' ') || null;
 /** What adding a move of yours does to the lines you learn. */
 type Use = 'instead' | 'also' | 'no';
 
-function Editor({ course, chapter, nodeId, onSave }: { course: Course; chapter: Chapter; nodeId: string | null; onSave: (c: Course) => Promise<void> }) {
+function Editor({ course, chapter, nodeId, onSave }: { course: Course; chapter: Chapter; nodeId: string | null; onSave: (edit: (latest: Course) => Course) => Promise<void> }) {
   const node = nodeId ? findNode(chapter, nodeId) : null;
   const parentId = nodeId && parentOf(nodeId);
   const fen = node?.fenAfter ?? chapter.startFen;
@@ -59,9 +56,9 @@ function Editor({ course, chapter, nodeId, onSave }: { course: Course; chapter: 
     setWriting(false);
     go(to.edit(course.id, chapter.id, id), true);
   };
-  const save = async (next: Course, then?: () => void) => {
+  const save = async (edit: (latest: Course) => Course, then?: () => void) => {
     try {
-      await onSave(next);
+      await onSave(edit);
       setFailed(undefined);
       then?.();
     } catch (e) {
@@ -80,15 +77,18 @@ function Editor({ course, chapter, nodeId, onSave }: { course: Course; chapter: 
   };
   const confirmAdd = () => {
     if (!adding) return;
-    const { course: added, nodeId: newId } = addMove(course, chapter.id, nodeId, adding.uci, draftNote.trim() || undefined);
+    const newId = nodeId ? `${nodeId} ${adding.uci}` : adding.uci;
     const key = posKey(fen);
     const chosen = course.choices[key] ?? [];
     const current = chosen.length ? chosen : children[0] ? [children[0].uci] : [];
-    const choices =
-      !mine || (use === 'no' && children[0])
-        ? added.choices
-        : { ...added.choices, [key]: use === 'also' ? [...current.filter((u) => u !== adding.uci), adding.uci] : [adding.uci] };
-    void save({ ...added, choices }, () => goTo(newId));
+    const choice = !mine || (use === 'no' && children[0]) ? {} : { [key]: use === 'also' ? [...current.filter((u) => u !== adding.uci), adding.uci] : [adding.uci] };
+    void save(
+      (latest) => {
+        const { course: added } = addMove(latest, chapter.id, nodeId, adding.uci, draftNote.trim() || undefined);
+        return { ...added, choices: { ...added.choices, ...choice } };
+      },
+      () => goTo(newId),
+    );
   };
   const first = children[0];
   const back = () => {
@@ -151,7 +151,7 @@ function Editor({ course, chapter, nodeId, onSave }: { course: Course; chapter: 
                 {node && nagSymbols(node.nags).map((n) => <span key={n.symbol} title={n.meaning}> {n.symbol}</span>)}
               </h2>
               {writing && node ? (
-                <NoteForm key={node.id} node={node} onCancel={() => setWriting(false)} onSave={(t) => save(setNote(course, chapter.id, node.id, t), () => setWriting(false))} />
+                <NoteForm key={node.id} node={node} onCancel={() => setWriting(false)} onSave={(t) => save((latest) => setNote(latest, chapter.id, node.id, t), () => setWriting(false))} />
               ) : (
                 <>
                   <Words
@@ -189,7 +189,7 @@ function Editor({ course, chapter, nodeId, onSave }: { course: Course; chapter: 
           onNo={() => setRemoving(false)}
           onYes={() => {
             setRemoving(false);
-            void save(removeMove(course, chapter.id, node.id), () => goTo(parentId || null));
+            void save((latest) => removeMove(latest, chapter.id, node.id), () => goTo(parentId || null));
           }}
         />
       )}

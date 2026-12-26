@@ -157,9 +157,7 @@ test('a test never shows the answer, and has no engine', async ({ page }) => {
   expect(page.workers()).toHaveLength(0);
 });
 
-/* Known defects, reported in the stage 3 review. Each fails today; remove `.fail` with the fix. */
-
-test.fail('castling by moving the king onto the rook is correct', async ({ page }) => {
+test('castling by moving the king onto the rook is correct', async ({ page }) => {
   await importStudy(page);
   await openLine(page, 'Main line', 'recall');
   await page.goto(`/#/course/${COURSE_ID}`);
@@ -172,14 +170,19 @@ test.fail('castling by moving the king onto the rook is correct', async ({ page 
   await expect(page.getByRole('heading', { name: 'Clean run: 1 of 3.' })).toBeVisible({ timeout: 2000 });
 });
 
-test.fail("the author's arrows stay hidden at the start of a test", async ({ page }) => {
+test("the author's arrows stay hidden at the start of a test", async ({ page }) => {
   await importStudy(page);
   await openLine(page, 'Main line', 'recall');
   await page.waitForTimeout(150);
-  expect(await page.locator('.train-board .cg-shapes g').count()).toBe(0);
+  const arrows = page.locator('.train-board .cg-shapes line, .train-board .cg-shapes circle');
+  await expect(yourMove(page)).toBeVisible();
+  expect(await arrows.count()).toBe(0);
+  // The same arrows do show while learning, so the check above means something.
+  await openLine(page, 'Main line', 'watch');
+  await expect(arrows).not.toHaveCount(0);
 });
 
-test.fail('the button before a recall does not name the answer', async ({ page }) => {
+test('the button before a recall does not name the answer', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-01-05T10:00:00') });
   await importStudy(page);
   await recallLine(page, '2.c3 d5', ALAPIN_LINE);
@@ -188,4 +191,23 @@ test.fail('the button before a recall does not name the answer', async ({ page }
   await page.reload();
   await expect(page.locator('.lead h1')).toContainText('Recall');
   await expect(page.locator('.lead h1')).not.toContainText('d5', { timeout: 500 });
+});
+
+test("a chapter's introduction shows even when its first moves were seen before", async ({ page }) => {
+  await importStudy(page, `[Event "S: One"]
+[StudyName "S"]
+[ChapterName "One"]
+[Orientation "black"]
+
+1. e4 c5 2. Nf3 g6 *
+
+[Event "S: Two"]
+[StudyName "S"]
+[ChapterName "Two"]
+[Orientation "black"]
+
+{ Why this chapter matters. } 1. e4 c5 2. c3 d5 *
+`);
+  await openLine(page, '2.c3 d5', 'watch');
+  await expect(page.getByText('Why this chapter matters.')).toBeVisible();
 });

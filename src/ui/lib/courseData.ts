@@ -51,7 +51,11 @@ export function pickLine(lines: Line[], progress: Map<string, LineProgress>, now
   return learning[0] ? { line: learning[0], mode: mode(learning[0]), unlock: false } : null;
 }
 
-export const pickTitle = ({ line, mode }: LinePick) => `${mode === 'watch' ? 'Learn' : mode === 'guided' ? 'Practise' : 'Recall'} ${line.newFrom === 0 ? 'the main line' : lineTitle(line)}`;
+/** A line is named after its moves, so before a recall only its chapter is mentioned. */
+export const pickTitle = ({ line, mode }: LinePick, course: Course) =>
+  mode === 'recall'
+    ? `Recall a line from ${chapterName(chapterOf(course, line.chapterId))}`
+    : `${mode === 'watch' ? 'Learn' : 'Practise'} ${line.newFrom === 0 ? 'the main line' : lineTitle(line)}`;
 
 /** A chapter's opening line is named after move 1, which says nothing; the rest are named by where they branch off. */
 export const lineTitle = (line: Line) => (line.newFrom === 0 ? 'Main line' : line.name.replace(/(\d\.+) /g, '$1'));
@@ -73,7 +77,7 @@ export function nextAction({ course, lines, progress, stats }: CourseData, now: 
   if (!pick) return null;
   const { line, mode } = pick;
   return {
-    title: pickTitle(pick),
+    title: pickTitle(pick, course),
     cta: mode === 'watch' ? 'Learn this line' : mode === 'guided' ? 'Carry on with this line' : 'Recall this line',
     href: to.learn(course.id, line.id, mode),
     line,
