@@ -7,6 +7,8 @@ A rough route, kept by the orchestrator (the main session). Tick items as they l
 - Agents share one working tree, so **they don't commit**. Each finishes by naming the items it completed and suggesting a message. The orchestrator checks, commits and pushes.
 - Agents may propose new items in their report. Contract changes (`src/domain/`) come first, in their own commit.
 - Fixes found in review get their own commits.
+- Keep usage down without lowering quality: the orchestrator does small fixes itself, at most two building agents run at once, and the reviewer tests each piece as it lands and checks only what changed.
+- Models: Sonnet only for very simple, low-risk work that tests or a glance can confirm (copy, simple styling, routine tests). Opus for everything else, and always for scheduling, saved progress, chess logic, design and reviews. If unsure, Opus.
 - Never commit studies, books, or anything made from them.
 
 ## Stage 1: Foundations
