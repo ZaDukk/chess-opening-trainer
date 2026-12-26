@@ -1,0 +1,64 @@
+[Event "Tiny Dragon: Welcome"]
+[Result "*"]
+[Annotator "https://lichess.org/@/tester"]
+[StudyName "Tiny Dragon"]
+[ChapterName "Welcome"]
+[ChapterURL "https://lichess.org/study/abcd1234/chapWelc"]
+[Orientation "black"]
+
+{ Text only: this chapter has no moves. } *
+
+
+[Event "Tiny Dragon: Main line"]
+[Result "*"]
+[Annotator "https://lichess.org/@/tester"]
+[StudyName "Tiny Dragon"]
+[ChapterName "Main line"]
+[ChapterURL "https://lichess.org/study/abcd1234/chapMain"]
+[Orientation "black"]
+
+{ We aim for the long diagonal. [%csl Gg7] } { Second part. } 1. e4 { [%clk 0:03:00] } 1... c5 { Fights for d4. } { [%cal Gc5d4,Rb8c6] } 2. Nf3 (2. Nc3 g6 { Same plan. } 3. g3) 2... g6 $1 (2... h6? 3. d4) (2... a6 { I do not recommend this here. } 3. c3) (2... d6 { Also playable. } 3. d4 cxd4) 3. d4 cxd4 4. Nxd4 Bg7 5. Be3 { White gets ready to castle long. } *
+
+
+[Event "Tiny Dragon: Other move order"]
+[Result "*"]
+[StudyName "Tiny Dragon"]
+[ChapterName "Other move order"]
+[ChapterURL "https://lichess.org/study/abcd1234/chapOrdr"]
+[Orientation "black"]
+
+1. Nf3 c5 2. e4 d6 3. d4 cxd4 *
+
+
+[Event "Tiny Dragon: Messy"]
+[Result "*"]
+[StudyName "Tiny Dragon"]
+[ChapterName "Messy"]
+[ChapterURL "https://lichess.org/study/abcd1234/chapMess"]
+[Orientation "black"]
+
+1. c3 g6 2. Ke4 (2. d4 Bg7 3. -- d6) (2. d4 { Twin. } 2... Bg7 3. e4 c5) 2... Bg7 *
+
+
+[Event "Tiny Dragon: Study position"]
+[Result "*"]
+[StudyName "Tiny Dragon"]
+[ChapterName "Study position"]
+[ChapterURL "https://lichess.org/study/abcd1234/chapExer"]
+[FEN "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"]
+[SetUp "1"]
+[Orientation "black"]
+
+1. Ra8# *
+
+
+[Event "Club match"]
+[White "Alpha, A"]
+[Black "Beta, B"]
+[Result "0-1"]
+[StudyName "Tiny Dragon"]
+[ChapterName "Alpha, A - Beta, B"]
+[ChapterURL "https://lichess.org/study/abcd1234/chapGame"]
+[Orientation "black"]
+
+1. f3 e5 2. g4 Qh4# 0-1
