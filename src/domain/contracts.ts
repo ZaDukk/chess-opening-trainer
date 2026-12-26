@@ -149,6 +149,8 @@ export interface StoreApi {
   unlockLine(courseId: string, lineId: string): Promise<void>;
   drillQueue(courseId: string, max?: number): Promise<{ line: Line; autoUntil: number }[]>;
   stats(courseId: string): Promise<CourseStats>;
+  /** Reviews since a time, oldest first, for one course or all. */
+  getReviewLogs(since: number, courseId?: string): Promise<ReviewLogRecord[]>;
   exportBackup(): Promise<string>;
   /** Validates before writing. Replaces existing data only when the whole file is valid. */
   importBackup(json: string): Promise<{ courses: number }>;
