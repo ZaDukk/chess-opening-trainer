@@ -1,0 +1,35 @@
+/* Chessground draws in whole squares, so the frame is kept to a multiple of eight. */
+.board { position: relative; width: 100%; width: round(down, 100%, 8px); margin-inline: auto; aspect-ratio: 1; border-radius: 6px; container-type: inline-size; }
+.cg-host { width: 100%; height: 100%; }
+.cg-wrap cg-board {
+  border-radius: 6px;
+  background: repeating-conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%) 0 0 / 25% 25%;
+  box-shadow: var(--shadow);
+}
+cg-board square.last-move { background: rgb(255 191 46 / 0.55); }
+cg-board square.selected { background: rgb(255 191 46 / 0.8); }
+cg-board square.move-dest { background: radial-gradient(rgb(13 42 44 / 0.45) 21%, transparent 22%); }
+cg-board square.oc.move-dest { background: radial-gradient(transparent 0 78%, rgb(13 42 44 / 0.45) 79%); }
+@media (hover: hover) { cg-board square.move-dest:hover { background: rgb(255 191 46 / 0.6); } }
+cg-board square.check { background: radial-gradient(rgb(224 40 20) 0%, rgb(200 40 20 / 0.75) 45%, transparent 72%); }
+.cg-wrap .cg-shapes { opacity: 0.85; }
+
+/* Coordinates sit in the corner of the edge squares. */
+.cg-wrap coords { font: 650 clamp(8px, 1.9cqw, 13px)/1 Archivo, sans-serif; opacity: 1; z-index: 1; }
+.cg-wrap coords.ranks { left: auto; right: 0.5%; top: 0; width: auto; }
+.cg-wrap coords.ranks coord { transform: none; padding-top: 0.5cqw; }
+.cg-wrap coords.files { left: 0; bottom: 0.4%; height: auto; text-align: left; text-transform: none; }
+.cg-wrap coords.files coord { padding-left: 0.6cqw; flex: 1 1 0; }
+.cg-wrap coord { color: #041011; }
+
+.flash { position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; z-index: 5; border-radius: 50%; }
+.flash-good { border: 0.7cqw solid var(--accent); animation: ring 0.45s ease-out both; }
+.flash-bad { border-radius: 0; border: 0.8cqw solid #c5301a; animation: jolt 0.35s ease-out both; }
+@keyframes ring { from { transform: scale(0.6); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes jolt { 0%, 100% { transform: none; } 25% { transform: translateX(-5%); } 60% { transform: translateX(5%); } }
+
+.promotion { position: absolute; inset: 0; z-index: 20; background: rgb(4 16 17 / 0.6); border-radius: 6px; }
+.promotion button { position: absolute; width: 12.5%; height: 12.5%; padding: 0; border: 0; border-radius: 50%; background: var(--sq-light); }
+.promotion button:hover, .promotion button:focus-visible { background: var(--accent); }
+.piece-art { display: block; width: 100%; height: 100%; }
+.piece-art piece { width: 100% !important; height: 100% !important; }
