@@ -14,11 +14,14 @@ A rough route, kept by the orchestrator (the main session). Tick items as they l
 - [x] Book-to-study experiment on an out-of-copyright book *(orchestrator)*
 
 ## Stage 2: Import *(chess-import)*
-- [ ] Position keys, legal moves, promotions
-- [ ] Study link parsing, download and clear errors for restricted studies
-- [ ] PGN to course: comments, arrows, variations, chapter types
-- [ ] Decisions and line extraction
-- [ ] Stockfish: analysis, move verdicts, whole-course scan
+- [x] Position keys, legal moves, promotions
+- [x] Study link parsing, download and clear errors for restricted studies
+- [x] PGN to course: comments, arrows, variations, chapter types
+- [x] Decisions and line extraction
+- [x] Stockfish: analysis, move verdicts, whole-course scan
+- [ ] Contract: keep the author's closing comment when a line ends on an opponent move *(orchestrator, chess-import)*
+- [ ] Contract: scan also reports trained positions that are poor for the learner, not just poor moves *(orchestrator, chess-import)*
+- [ ] Allow training chapters that start from a set position *(chess-import)*
 
 ## Stage 3: Learn and drill
 - [x] Sessions, FSRS scheduling, unlocking, storage, backups *(learning-engine)*
@@ -27,7 +30,7 @@ A rough route, kept by the orchestrator (the main session). Tick items as they l
 - [ ] Course page *(ui-game)*
 - [ ] Training screen *(ui-game)*
 - [ ] Line editor with engine check *(ui-game)*
-- [ ] Browser tests and stage report *(reviewer)*
+- [ ] Browser tests and stage report, including Stockfish from the production build and a live import *(reviewer)*
 - [ ] Fixes from review *(owning agent)*
 - [ ] CI: type-check, unit tests, build, browser tests *(orchestrator)*
 
