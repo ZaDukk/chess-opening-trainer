@@ -1,7 +1,7 @@
 # Opening Trainer
 
 Web app that turns an annotated Lichess study into a learn-then-drill course. Local-first: no server, no accounts.
-Plan: `docs/PLAN.md`. Evidence behind the learning design: `docs/RESEARCH.md`.
+Plan: `docs/PLAN.md`. Progress and next items: `docs/COMMIT_PLAN.md`. Evidence behind the learning design: `docs/RESEARCH.md`.
 
 ## Commands
 `npm run dev` · `npm run typecheck` · `npm test` · `npm run build` · `npm run e2e` (needs a build first)
@@ -20,6 +20,8 @@ Import other areas only through their `index.ts`. Contract changes go through th
 ## Rules
 - **Never invent chess explanations.** Show the author's words, or say the study has none.
 - **Never commit studies or books.** They belong to their authors. `tests/fixtures/` holds only PGN we wrote ourselves.
+- **Agents don't commit.** Finish by naming the commit-plan items you completed and a suggested message; the orchestrator commits.
+- Convert only books the learner has a legitimate copy of; results stay in the ignored `books/` folder.
 - Respect a study owner's export setting. If Lichess refuses, say why; don't work around it.
 - A hinted answer is not a recall. The engine is never visible during recall or drill.
 - `src/learning/` stays pure: no I/O, no `Date.now()`; the clock is a parameter.

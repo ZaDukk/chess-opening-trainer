@@ -1,0 +1,61 @@
+# Commit plan
+
+A rough route, kept by the orchestrator (the main session). Tick items as they land. Order within a stage can change; stage gates can't.
+
+## How we work
+- One item = one commit that type-checks and passes tests. Split anything that mixes areas.
+- Agents share one working tree, so **they don't commit**. Each finishes by naming the items it completed and suggesting a message. The orchestrator checks, commits and pushes.
+- Agents may propose new items in their report. Contract changes (`src/domain/`) come first, in their own commit.
+- Fixes found in review get their own commits.
+- Never commit studies, books, or anything made from them.
+
+## Stage 1: Foundations
+- [x] Project setup, plan, research, contracts, agents *(orchestrator)*
+- [x] Book-to-study experiment on an out-of-copyright book *(orchestrator)*
+
+## Stage 2: Import *(chess-import)*
+- [ ] Position keys, legal moves, promotions
+- [ ] Study link parsing, download and clear errors for restricted studies
+- [ ] PGN to course: comments, arrows, variations, chapter types
+- [ ] Decisions and line extraction
+- [ ] Stockfish: analysis, move verdicts, whole-course scan
+
+## Stage 3: Learn and drill
+- [x] Sessions, FSRS scheduling, unlocking, storage, backups *(learning-engine)*
+- [ ] App shell, home and settings *(ui-game)*
+- [ ] Import and review screens *(ui-game)*
+- [ ] Course page *(ui-game)*
+- [ ] Training screen *(ui-game)*
+- [ ] Line editor with engine check *(ui-game)*
+- [ ] Browser tests and stage report *(reviewer)*
+- [ ] Fixes from review *(owning agent)*
+- [ ] CI: type-check, unit tests, build, browser tests *(orchestrator)*
+
+**Gate: the user tries it.** Their feedback is triaged into items here before stage 4 starts.
+
+## Stage 4: Game layer
+- [ ] XP and forgiving-streak rules, from review logs *(learning-engine)*
+- [ ] Survival mode and trouble-spots queue *(learning-engine)*
+- [ ] Visual variation map *(ui-game)*
+- [ ] XP, streak and daily summary screens *(ui-game)*
+- [ ] Survival and trouble-spots screens *(ui-game)*
+- [ ] "Why?" prompts *(learning-engine, ui-game)*
+- [ ] Review and fixes *(reviewer)*
+
+## Stage 5: Repertoire
+- [ ] Repertoire model: merge courses by position, report conflicts *(repertoire)*
+- [ ] Repertoire screens *(ui-game)*
+- [ ] Lichess login and opening explorer client *(repertoire)*
+- [ ] Gap finder by how often moves are played *(repertoire)*
+- [ ] Fill the main study's gaps: 2.f4, 2.Bc4, direct 2.c3, a better Alapin line *(repertoire, engine-checked)*
+- [ ] Review and fixes *(reviewer)*
+
+## Stage 6: Polish and release
+- [ ] Mobile and accessibility pass *(ui-game)*
+- [ ] Sounds *(ui-game)*
+- [ ] Offline support *(ui-game)*
+- [ ] GitHub Pages deployment *(orchestrator)*
+- [ ] Final review *(reviewer)*
+
+## Side track: books
+- [ ] Command-line converter for books the learner has a legitimate copy of. Waiting on a source file and the user's OK for API costs.
