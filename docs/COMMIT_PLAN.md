@@ -19,20 +19,21 @@ A rough route, kept by the orchestrator (the main session). Tick items as they l
 - [x] PGN to course: comments, arrows, variations, chapter types
 - [x] Decisions and line extraction
 - [x] Stockfish: analysis, move verdicts, whole-course scan
-- [ ] Contract: keep the author's closing comment when a line ends on an opponent move *(orchestrator, chess-import)*
-- [ ] Contract: scan also reports trained positions that are poor for the learner, not just poor moves *(orchestrator, chess-import)*
-- [ ] Allow training chapters that start from a set position *(chess-import)*
+- [x] Contract: keep the author's closing comment when a line ends on an opponent move *(orchestrator, chess-import)*
+- [x] Contract: scan also reports trained positions that are poor for the learner, not just poor moves *(orchestrator, chess-import)*
+- [x] Allow training chapters that start from a set position *(chess-import)*
+- [x] Keep the learner's notes apart from the author's comments *(orchestrator, chess-import)*
 
 ## Stage 3: Learn and drill
 - [x] Sessions, FSRS scheduling, unlocking, storage, backups *(learning-engine)*
-- [ ] App shell, home and settings *(ui-game)*
-- [ ] Import and review screens *(ui-game)*
-- [ ] Course page *(ui-game)*
-- [ ] Training screen *(ui-game)*
-- [ ] Line editor with engine check *(ui-game)*
+- [x] App shell, home and settings *(ui-game)*
+- [x] Import and review screens *(ui-game)*
+- [x] Course page *(ui-game)*
+- [x] Training screen *(ui-game)*
+- [x] Line editor with engine check *(ui-game)*
 - [ ] Browser tests and stage report, including Stockfish from the production build and a live import *(reviewer)*
 - [ ] Fixes from review *(owning agent)*
-- [ ] CI: type-check, unit tests, build, browser tests *(orchestrator)*
+- [x] CI: type-check, unit tests, build, browser tests *(orchestrator)*
 
 **Gate: the user tries it.** Their feedback is triaged into items here before stage 4 starts.
 
@@ -44,6 +45,8 @@ A rough route, kept by the orchestrator (the main session). Tick items as they l
 - [ ] Survival and trouble-spots screens *(ui-game)*
 - [ ] "Why?" prompts *(learning-engine, ui-game)*
 - [ ] Review and fixes *(reviewer)*
+
+- [ ] Store engine findings in the database, so backups include them *(learning-engine)*
 
 ## Stage 5: Repertoire
 - [ ] Repertoire model: merge courses by position, report conflicts *(repertoire)*
