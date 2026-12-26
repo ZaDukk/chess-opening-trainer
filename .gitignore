@@ -1,0 +1,13 @@
+node_modules
+dist
+*.local
+.env*
+test-results
+playwright-report
+.claude/settings.local.json
+# Study and book content is never committed (see CLAUDE.md)
+*.pgn
+!tests/fixtures/*.pgn
+*.pdf
+*.epub
+public/engine
