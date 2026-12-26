@@ -1,0 +1,71 @@
+{
+  "stats": {
+    "extracted": 122,
+    "clear": 118,
+    "unclear": 4,
+    "legal": 122,
+    "illegal": 0,
+    "unreachable": 0,
+    "notationUnique": 117,
+    "notationAmbiguous": 1,
+    "notationMismatch": 4,
+    "quotes": 168,
+    "quotesFailed": 0,
+    "explanations": 46,
+    "explanationTokens": 39,
+    "explanationTokensFailed": 2,
+    "exported": 98,
+    "unprintedMoves": 2
+  },
+  "reread": {
+    "games": 1,
+    "moves": 98
+  },
+  "problems": [
+    {
+      "id": "a2",
+      "check": "printed",
+      "detail": "\"BxKt\" is not in its own quote"
+    },
+    {
+      "id": "f1",
+      "check": "explanation",
+      "detail": "\"Re1\" is not in the supporting quote"
+    },
+    {
+      "id": "f2",
+      "check": "printed",
+      "detail": "\"PxP\" is not in its own quote"
+    },
+    {
+      "id": "f19",
+      "check": "ambiguous",
+      "detail": "\"P-B4\" can mean c5, f5; c5 was chosen"
+    },
+    {
+      "id": "f28",
+      "check": "notation",
+      "detail": "\"QR-Q1\" can mean nothing legal, not Rad1"
+    },
+    {
+      "id": "i4",
+      "check": "notation",
+      "detail": "\"QKt-Q2\" can mean nothing legal, not Nbd2"
+    },
+    {
+      "id": "j1",
+      "check": "explanation",
+      "detail": "\"d4\" is not in the supporting quote"
+    },
+    {
+      "id": "j2",
+      "check": "notation",
+      "detail": "\"QKt-Q2\" can mean nothing legal, not Nbd2"
+    },
+    {
+      "id": "k1",
+      "check": "notation",
+      "detail": "\"QKt-Q2\" can mean nothing legal, not Nbd2"
+    }
+  ]
+}
