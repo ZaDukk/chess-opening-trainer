@@ -14,6 +14,7 @@ Plan: `docs/PLAN.md`. Progress and next items: `docs/COMMIT_PLAN.md`. Evidence b
 | `src/learning/`, `src/db/` | learning-engine | Sessions, FSRS, unlocking, storage |
 | `src/repertoire/` | repertoire | Clashes between courses, gaps, Lichess sign-in |
 | `src/ui/`, `src/main.tsx` | ui-game | Everything on screen |
+| `anki-addon/` | integrator | Anki add-on that grants breaks; the trainer's side is `StudyLock` |
 | `tests/e2e/` | reviewer | Browser tests |
 
 Import other areas only through their `index.ts`. Contract changes go through the integrator.

@@ -1,5 +1,6 @@
 import { Component, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { Loading } from './components/bits';
+import { StudyLock } from './components/StudyLock';
 import { Gear, Mark } from './components/icons';
 import { onAnnounce } from './lib/announce';
 import { parseRoute, type Route, to, useHash } from './lib/router';
@@ -47,7 +48,7 @@ export function App() {
 
   const training = route.name === 'learn' || route.name === 'drill';
   return (
-    <>
+    <StudyLock>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to content</a>
       {!training && (
         <nav className="top" aria-label="Main">
@@ -62,7 +63,7 @@ export function App() {
         </Boundary>
       </main>
       <Announcer />
-    </>
+    </StudyLock>
   );
 }
 

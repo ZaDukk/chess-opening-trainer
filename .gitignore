@@ -1,5 +1,8 @@
 node_modules
 dist
+__pycache__
+*.ankiaddon
+user_files
 *.local
 .env*
 test-results

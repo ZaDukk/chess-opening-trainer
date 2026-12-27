@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { exportBackup, importBackup } from '../../db';
 import { Confirm, Notice, PageHead } from '../components/bits';
+import { StudyLockSettings } from '../components/StudyLock';
 import * as I from '../components/icons';
 import { plural } from '../lib/chessText';
 import { WHY_KEY } from '../lib/game';
@@ -66,6 +67,7 @@ export function SettingsPage() {
           Play sounds
         </label>
       </section>
+      <StudyLockSettings />
       <section>
         <h2>Backup</h2>
         <p className="muted">Courses and progress live only in this browser. Clearing its data deletes them, so keep a copy.</p>

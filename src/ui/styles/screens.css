@@ -168,6 +168,15 @@ progress::-moz-progress-bar { background: var(--accent-ink); }
 .rep-gaps li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; align-items: center; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
 .rep-settled li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 0.6rem 0; }
 
+/* ---------- Study lock ---------- */
+.held { visibility: hidden; height: 0; overflow: hidden; }
+.lock { min-height: 100dvh; max-width: 30rem; margin: 0 auto; padding: 2rem 1.25rem; display: grid; gap: 1.2rem; align-content: center; justify-items: start; outline: none; }
+.lock > .icon { font-size: 2.4rem; }
+.lock .bar { width: 100%; }
+.lock .link, .lock > .row { margin-top: 2rem; }
+.break-bar { text-align: center; padding: 0.25rem 1rem; background: var(--sunk); font-size: 0.95rem; line-height: 1.5rem; }
+.break-bar.ending { background: var(--accent); color: var(--on-accent); }
+
 /* ---------- Training ---------- */
 .train {
   --board: min(100dvh - 7.4rem, 100vw - 26rem);
@@ -279,6 +288,8 @@ progress::-moz-progress-bar { background: var(--accent-ink); }
 .keys { display: grid; gap: 0.6rem; }
 .keys div { display: grid; grid-template-columns: 7rem 1fr; align-items: center; }
 
+.break-bar + div .train { --board: min(100dvh - 9.4rem, 100vw - 26rem); }
+
 /* ---------- Narrower screens ---------- */
 @media (max-width: 959px) {
   .map-aside { order: -1; position: static; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); align-items: start; }
@@ -299,6 +310,7 @@ progress::-moz-progress-bar { background: var(--accent-ink); }
     grid-template-columns: minmax(0, 1fr); padding: 0 0 5rem;
     grid-template-areas: 'head' 'track' 'board' 'side';
   }
+  .break-bar + div .train { --board: min(100vw, 100dvh - 26rem); }
   .train-head { flex-wrap: wrap; padding: 0.3rem 0.8rem 0.3rem 0.3rem; gap: 0 0.4rem; }
   .train-head .ladder { order: 3; width: calc(100% - 0.5rem); margin: 0.2rem 0 0.4rem 0.5rem; }
   .ladder li { flex: 1; }

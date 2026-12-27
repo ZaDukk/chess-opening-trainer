@@ -1,0 +1,7 @@
+{
+  "cards_per_break": 20,
+  "break_minutes": 5,
+  "min_seconds_per_card": 3,
+  "max_saved_breaks": 2,
+  "trainer_url": "http://localhost:5173/"
+}
