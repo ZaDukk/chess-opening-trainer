@@ -35,9 +35,23 @@ export function drillCards(lines: Line[], progress: Map<string, LineProgress>, c
 export function buildDrillQueue(
   lines: Line[], progress: Map<string, LineProgress>, cards: Map<PosKey, CardRecord>, now: number, max = 10,
 ): { line: Line; autoUntil: number }[] {
-  const due = new Set([...drillCards(lines, progress, cards)].filter(([, card]) => isDue(card, now)).map(([key]) => key));
-  const candidates = drillableLines(lines, progress)
-    .map((line) => ({ line, keys: learnerKeys(line).filter((key) => due.has(key)) }));
+  const due = [...drillCards(lines, progress, cards)].filter(([, card]) => isDue(card, now)).map(([key]) => key);
+  return coverKeys(drillableLines(lines, progress), new Set(due), max);
+}
+
+/** Every drillable line once, in random order. `random` returns 0 to 1, like Math.random. */
+export function survivalOrder(lines: Line[], random: () => number): { line: Line; autoUntil: number }[] {
+  const order = [...lines];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order.map((line) => ({ line, autoUntil: skipTo(line, new Set(line.steps.slice(line.newFrom).map((s) => s.keyBefore))) }));
+}
+
+/** Fewest lines that ask every position in `due`. */
+export function coverKeys(lines: Line[], due: Set<PosKey>, max = 10): { line: Line; autoUntil: number }[] {
+  const candidates = lines.map((line) => ({ line, keys: learnerKeys(line).filter((key) => due.has(key)) }));
 
   // Greedy cover. Without transpositions this is the minimum; ties go to course order.
   const uncovered = new Set(due);

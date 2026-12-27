@@ -60,6 +60,8 @@ const course = object({
     startFen: id, startKey: id, intro: optional(text), introShapes: shapes, children: list(moveNode), url: optional(text),
   })),
   choices: mapOf(list(id)),
+  sections: optional(list(object({ title: text, about: optional(text), chapterIds: list(id) }))),
+  skipped: optional(list(id)),
 });
 const card = object({ id, courseId: id, key: id, fsrs: mapOf(number), due: number, lapses: count, createdAt: number });
 const log = object({

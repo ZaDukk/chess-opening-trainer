@@ -5,23 +5,29 @@ import { Board } from '../components/Board';
 import { Failed, Loading } from '../components/bits';
 import * as I from '../components/icons';
 import { colorName, EXAMPLE_URL, plural, START_FEN, whenDue } from '../lib/chessText';
+import { Today } from '../components/Today';
+import { loadGame } from '../lib/game';
 import { chapterName, chapterOf, type CourseData, type NextAction, nextAction, withProgress } from '../lib/courseData';
 import { useReducedMotion } from '../lib/prefs';
 import { go, to } from '../lib/router';
 import { useAsync } from '../lib/useAsync';
 
 export function HomePage() {
-  const { data, error, loading, reload } = useAsync(async () => Promise.all((await listCourses()).map(withProgress)), 'home');
+  const { data, error, loading, reload } = useAsync(async () => {
+    const [courses, game] = await Promise.all([listCourses().then((all) => Promise.all(all.map(withProgress))), loadGame()]);
+    return { courses, game };
+  }, 'home');
   if (loading) return <Loading what="your courses" />;
   if (error) return <Failed error={error} retry={reload} />;
   // Whatever is due comes first; otherwise the course most recently added.
-  const [lead, ...rest] = [...(data ?? [])].sort((a, b) => b.stats.dueNow - a.stats.dueNow || b.course.importedAt - a.course.importedAt);
+  const [lead, ...rest] = [...(data?.courses ?? [])].sort((a, b) => b.stats.dueNow - a.stats.dueNow || b.course.importedAt - a.course.importedAt);
   if (!lead) return <FirstRun />;
 
   const now = Date.now();
   return (
     <>
       <Lead data={lead} now={now} />
+      {data && <Today game={data.game} />}
       <section className="shelf" aria-label={rest.length ? 'Other courses' : 'More'}>
         {rest.map((d) => <CourseRow key={d.course.id} data={d} now={now} />)}
         <a className="shelf-add" href={to.import()}><I.Plus />Add another study</a>

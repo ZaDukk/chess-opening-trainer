@@ -13,6 +13,7 @@ export const Back = make(<path d="M12.5 4 6.5 10l6 6" />);
 export const Forward = make(<path d="m7.5 4 6 6-6 6" />);
 export const ToStart = make(<path d="M14 4 8 10l6 6M5 4v12" />);
 export const ToEnd = make(<path d="m6 4 6 6-6 6M15 4v12" />);
+export const Up = make(<path d="m5 12 5-5 5 5" />);
 export const Down = make(<path d="m5 8 5 5 5-5" />);
 export const Check = make(<path d="m4 10.5 4 4 8-9" />);
 export const Cross = make(<path d="m5 5 10 10M15 5 5 15" />);

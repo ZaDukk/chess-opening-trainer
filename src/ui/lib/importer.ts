@@ -131,7 +131,7 @@ export async function restoreDraft(): Promise<boolean> {
 /** Re-importing a study brings in the author's updates; the learner's own work goes back on top. */
 function carryOver(old: Course, fresh: Course): Course {
   const included = Object.fromEntries(old.chapters.map((c) => [c.id, c.included]));
-  let course: Course = { ...fresh, choices: { ...old.choices }, chapters: withIncluded(fresh.chapters, included) };
+  let course: Course = { ...fresh, choices: { ...old.choices }, chapters: withIncluded(fresh.chapters, included), ...(old.sections ? { sections: old.sections } : {}), ...(old.skipped ? { skipped: old.skipped } : {}) };
   for (const chapter of old.chapters) {
     if (!course.chapters.some((c) => c.id === chapter.id)) continue;
     const visit = (nodes: MoveNode[], parentId: string | null) => {

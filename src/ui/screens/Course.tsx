@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { findForks, hasSuggestedPath, learningPath, moveChapter } from '../../chess';
 import { deleteCourse, unlockLine, updateCourse } from '../../db';
 import type { Chapter, Finding, Line } from '../../domain/types';
 import { Board } from '../components/Board';
 import { Confirm, Failed, Loading, Notice, PageHead, stageText, StageMedal } from '../components/bits';
 import { EngineCheck, loadFindings, saveFindings } from '../components/EngineCheck';
+import { TriggerNote } from '../components/Trigger';
 import * as I from '../components/icons';
 import { colorName, moveLabel, plural, whenDue } from '../lib/chessText';
 import { chapterName, chapterOf, type CourseData, isTrainable, lineTitle, nextAction, useCourseData, withIncluded } from '../lib/courseData';
@@ -34,8 +36,15 @@ function CourseView({ data, reload }: { data: CourseData; reload: () => void }) 
   // On a wide screen something is always shown beside the path; on a phone it opens in place.
   const selected = lines.find((l) => l.id === picked) ?? (wide ? suggested : undefined);
 
-  const active = course.chapters.filter((c) => lines.some((l) => l.chapterId === c.id));
-  const idle = course.chapters.filter((c) => !active.includes(c));
+  const forks = useMemo(() => findForks(lines), [lines]);
+  const isActive = (id: string) => lines.some((l) => l.chapterId === id);
+  const sections = learningPath(course)
+    .map((s) => ({ ...s, chapters: s.chapterIds.filter(isActive).map((id) => chapterOf(course, id)!) }))
+    .filter((s) => s.chapters.length > 0);
+  const order = sections.flatMap((s) => s.chapters.map((c) => c.id));
+  const idle = course.chapters.filter((c) => !isActive(c.id));
+  const [arranging, setArranging] = useState(false);
+  const move = (id: string, by: -1 | 1) => attempt(() => updateCourse(course.id, (latest) => moveChapter(latest, id, by, order)));
   const [openFirst] = useState(suggested?.chapterId);
 
   const attempt = async (work: () => Promise<unknown>) => {
@@ -75,20 +84,49 @@ function CourseView({ data, reload }: { data: CourseData; reload: () => void }) 
         </div>
         {action && <GoButton action={action} courseId={course.id} />}
         <CourseBar stats={stats} />
+        {stats.drilling > 0 && (
+          <p className="extra-drills">Extra practice: <a href={to.drill(course.id, 'survival')}>Survival</a> <a href={to.drill(course.id, 'trouble')}>Trouble spots</a></p>
+        )}
       </div>
 
       <div className="course-body">
         <div className="trail">
-          {active.map((c) => {
+          {order.length > 1 && (
+            <div className="trail-head">
+              <a className="btn btn-quiet btn-small" href={to.map(course.id)}>Variation map</a>
+              <button type="button" className="btn btn-quiet btn-small" aria-pressed={arranging} onClick={() => setArranging(!arranging)}>{arranging ? 'Done' : 'Change the order'}</button>
+              {arranging && course.sections && (
+                <button type="button" className="link" onClick={() => attempt(() => updateCourse(course.id, ({ sections: _mine, ...rest }) => rest))}>
+                  {hasSuggestedPath(course) ? 'Back to the suggested order' : "Back to the study's order"}
+                </button>
+              )}
+            </div>
+          )}
+          {arranging && <p className="muted">Only the order changes. Your progress and the moves you learn stay the same.</p>}
+          {sections.map((section, n) => (
+          <section key={section.title} className="trail-section">
+          {section.title && <header><h2><span className="step-no">{n + 1}</span>{section.title}</h2>{section.about && <p className="muted">{section.about}</p>}</header>}
+          {section.chapters.map((c) => {
+            if (arranging) {
+              const at = order.indexOf(c.id);
+              return (
+                <div key={c.id} className="arrange">
+                  <span>{chapterName(c)}</span>
+                  <button type="button" className="btn btn-icon" aria-label={`Move ${chapterName(c)} up`} disabled={at === 0} onClick={() => move(c.id, -1)}><I.Up /></button>
+                  <button type="button" className="btn btn-icon" aria-label={`Move ${chapterName(c)} down`} disabled={at === order.length - 1} onClick={() => move(c.id, 1)}><I.Down /></button>
+                </div>
+              );
+            }
             const mine = lines.filter((l) => l.chapterId === c.id);
             const learned = mine.filter((l) => progress.get(l.id)?.stage === 'drilling').length;
             return (
               <details key={c.id} className="trail-chapter" open={c.id === openFirst}>
                 <summary>
                   <I.Down />
-                  <h2>{chapterName(c)}</h2>
+                  <h3>{chapterName(c)}</h3>
                   <span>{learned} of {mine.length} learned</span>
                 </summary>
+                <TriggerNote course={course} lines={lines} forks={forks} chapterId={c.id} />
                 <ol>
                   {mine.map((l) => {
                     const p = progress.get(l.id);
@@ -117,7 +155,9 @@ function CourseView({ data, reload }: { data: CourseData; reload: () => void }) 
               </details>
             );
           })}
-          {active.length === 0 && <Notice title="No lines yet."><p>Add a chapter below, or change which moves you learn.</p></Notice>}
+          </section>
+          ))}
+          {order.length === 0 && <Notice title="No lines yet."><p>Add a chapter below, or change which moves you learn.</p></Notice>}
           {idle.length > 0 && <IdleChapters courseId={course.id} chapters={idle} onInclude={include} />}
         </div>
         {wide && <aside className="course-aside" aria-label="Selected line">{detail}</aside>}

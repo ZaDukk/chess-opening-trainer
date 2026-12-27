@@ -37,30 +37,32 @@ A rough route, kept by the orchestrator (the main session). Tick items as they l
 - [x] Fixes from review *(orchestrator)*
 - [x] CI: type-check, unit tests, build, browser tests *(orchestrator)*
 
-**Gate: the user tries it.** Their feedback is triaged into items here before stage 4 starts.
+**Gate passed 27 December 2026.** Feedback: unclear when to play one chapter rather than another, and chapters needed a learning order.
+- [x] Signposts: which opponent move leads to which chapter *(orchestrator)*
+- [x] Learning order in sections, changeable, never touching progress *(orchestrator)*
 
 ## Stage 4: Game layer
-- [ ] XP and forgiving-streak rules, from review logs *(learning-engine)*
-- [ ] Survival mode and trouble-spots queue *(learning-engine)*
-- [ ] Visual variation map *(ui-game)*
-- [ ] XP, streak and daily summary screens *(ui-game)*
-- [ ] Survival and trouble-spots screens *(ui-game)*
-- [ ] "Why?" prompts *(learning-engine, ui-game)*
+- [x] XP and forgiving-streak rules, from review logs *(learning-engine)*
+- [x] Survival mode and trouble-spots queue *(learning-engine)*
+- [x] Visual variation map *(ui-game)*
+- [x] XP, streak and daily summary screens *(ui-game)*
+- [x] Survival and trouble-spots screens *(ui-game)*
+- [x] "Why?" prompts *(learning-engine, ui-game)*
 - [ ] Review and fixes *(reviewer)*
 
 - [ ] Store engine findings in the database, so backups include them *(learning-engine)*
 
 ## Stage 5: Repertoire
-- [ ] Repertoire model: merge courses by position, report conflicts *(repertoire)*
-- [ ] Repertoire screens *(ui-game)*
-- [ ] Lichess login and opening explorer client *(repertoire)*
-- [ ] Gap finder by how often moves are played *(repertoire)*
+- [x] Repertoire model: merge courses by position, report conflicts *(repertoire)*
+- [x] Repertoire screens *(ui-game)*
+- [x] Lichess login and opening explorer client *(repertoire)*
+- [x] Gap finder by how often moves are played *(repertoire)*
 - [ ] Fill the main study's gaps: 2.f4, 2.Bc4, direct 2.c3, a better Alapin line *(repertoire, engine-checked)*
 - [ ] Review and fixes *(reviewer)*
 
 ## Stage 6: Polish and release
 - [ ] Mobile and accessibility pass *(ui-game)*
-- [ ] Sounds *(ui-game)*
+- [x] Sounds *(ui-game)*
 - [ ] Offline support *(ui-game)*
 - [ ] GitHub Pages deployment *(orchestrator)*
 - [ ] Final review *(reviewer)*

@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { extractLines, playMove } from '../../chess';
-import { drillQueue, recordEffect, unlockLine } from '../../db';
+import { extractLines, findForks, type ForkMove, playMove } from '../../chess';
+import { drillQueue, recordEffect, survivalQueue, troubleQueue, unlockLine } from '../../db';
 import type { SessionEvent, SessionMode, SessionState } from '../../domain/contracts';
 import type { Course, Line, LineStep, Shape } from '../../domain/types';
-import { reduceSession, startSession } from '../../learning';
+import { reduceSession, startSession, whyPrompts } from '../../learning';
 import { Board, type Flash } from '../components/Board';
 import { Failed, Loading, MoveBox, Notice, Prose, RecallPips, useKeys, Words } from '../components/bits';
+import { OtherReplies } from '../components/Trigger';
 import * as I from '../components/icons';
 import { announce } from '../lib/announce';
 import { colorName, hideMove, moveLabel, nagSymbols, other, pieceHint, plural, whenDue } from '../lib/chessText';
 import { chapterName, chapterOf, type CourseData, lineTitle, loadCourseData, pickLine, pickTitle, useCourseData } from '../lib/courseData';
-import { useReducedMotion } from '../lib/prefs';
-import { go, type LearnMode, to } from '../lib/router';
+import { bestKey, loadGame, WHY_KEY } from '../lib/game';
+import { readLocal, useReducedMotion, writeLocal } from '../lib/prefs';
+import { type DrillKind, go, type LearnMode, to } from '../lib/router';
+import { sound } from '../lib/sound';
 import { asError, useAsync } from '../lib/useAsync';
 import { Missing } from './Missing';
 
@@ -134,19 +137,24 @@ const missSummary = ({ missed, hinted }: Pick<RunResult, 'missed' | 'hinted'>) =
 
 /* ---------- Drilling due moves ---------- */
 
-export function DrillPage({ id }: { id: string }) {
+const LIVES = 3;
+const KIND_NAME: Record<DrillKind, string> = { due: 'Drill', survival: 'Survival', trouble: 'Trouble spots' };
+const QUEUE = { due: drillQueue, survival: survivalQueue, trouble: troubleQueue };
+
+export function DrillPage({ id, kind }: { id: string; kind: DrillKind }) {
   const [round, setRound] = useState(0);
   const { data, error, loading, reload } = useAsync(async () => {
-    const [course, queue] = await Promise.all([loadCourseData(id), drillQueue(id)]);
-    return course && { ...course, queue };
+    const [course, queue, game] = await Promise.all([loadCourseData(id), QUEUE[kind](id), loadGame()]);
+    return course && { ...course, queue, xp: game.xp };
   }, `${id}/${round}`);
   const [index, setIndex] = useState(0);
-  const [totals, setTotals] = useState({ missed: 0, lines: 0 });
+  const [totals, setTotals] = useState({ missed: 0, lines: 0, right: 0 });
   if (loading) return <Loading what="your drill" />;
   if (error) return <Failed error={error} retry={reload} />;
   if (!data) return <Missing what="course" back={to.home()} />;
   const item = data.queue[index];
-  if (!item) return <NothingDue data={data} />;
+  if (!item) return kind === 'due' ? <NothingDue data={data} /> : <NothingExtra data={data} kind={kind} />;
+  const lives = LIVES - totals.missed;
   const last = index === data.queue.length - 1;
   return (
     <Runner
@@ -155,21 +163,27 @@ export function DrillPage({ id }: { id: string }) {
       line={item.line}
       mode="drill"
       autoUntil={item.autoUntil}
-      tally={`Line ${index + 1} of ${data.queue.length}`}
+      tally={kind === 'survival' ? `${plural(totals.right, 'move')} right, ${lives === 1 ? '1 life' : `${lives} lives`} left` : `Line ${index + 1} of ${data.queue.length}`}
+      tag={KIND_NAME[kind]}
       renderDone={(result) => {
         const missed = totals.missed + result.missed.length + result.hinted.filter((i) => !result.missed.includes(i)).length;
+        const wrong = missed - totals.missed;
+        const right = totals.right + item.line.steps.filter((s, i) => s.by === 'learner' && i >= item.autoUntil).length - wrong;
         const review = { line: item.line, steps: [...result.missed, ...result.hinted] };
-        if (last) {
+        if (last || (kind === 'survival' && missed >= LIVES)) {
           return (
             <DrillDone
               id={id}
+              kind={kind}
+              xpBefore={data.xp}
+              right={right}
               saved={result.saved}
               missed={missed}
               lines={totals.lines + 1}
               review={review}
               another={() => {
                 setIndex(0);
-                setTotals({ missed: 0, lines: 0 });
+                setTotals({ missed: 0, lines: 0, right: 0 });
                 setRound((n) => n + 1);
               }}
             />
@@ -184,7 +198,7 @@ export function DrillPage({ id }: { id: string }) {
             primary={{
               label: 'Next line',
               run: () => {
-                setTotals({ missed, lines: totals.lines + 1 });
+                setTotals({ missed, lines: totals.lines + 1, right });
                 setIndex(index + 1);
               },
             }}
@@ -196,15 +210,38 @@ export function DrillPage({ id }: { id: string }) {
   );
 }
 
-function DrillDone({ id, saved, missed, lines, review, another }: { id: string; saved: Promise<unknown>; missed: number; lines: number; review: Review; another: () => void }) {
+function DrillDone({ id, kind, xpBefore, right, saved, missed, lines, review, another }: { id: string; kind: DrillKind; xpBefore: number; right: number; saved: Promise<unknown>; missed: number; lines: number; review: Review; another: () => void }) {
   const after = useAsync(async () => {
     await saved;
-    return loadCourseData(id);
+    const [course, game] = await Promise.all([loadCourseData(id), loadGame()]);
+    return course && { ...course, game };
   }, id);
+  const [best] = useState(() => Number(readLocal(bestKey(id))) || 0);
+  useEffect(() => {
+    if (kind === 'survival' && right > best) writeLocal(bestKey(id), String(right));
+  }, [kind, right, best, id]);
   if (after.error) return <Failed error={after.error} />;
   if (!after.data) return <Loading what="your result" />;
+  const earned = after.data.game.xp - xpBefore;
+  const gained = earned > 0 ? `+${earned} XP.` : '';
   const { dueNow, nextDue } = after.data.stats;
   const back = { label: 'Back to the course', run: () => go(to.course(id)) };
+  if (kind !== 'due') {
+    const survived = kind === 'survival' && missed < LIVES;
+    return (
+      <DoneCard
+        win={kind === 'survival' ? survived || right > best : missed === 0}
+        title={kind === 'trouble' ? 'Trouble spots done.' : survived ? 'You survived every line.' : right > best && best > 0 ? 'New best.' : 'Out of lives.'}
+        body={[
+          kind === 'survival' ? `${plural(right, 'move')} right.${right <= best ? ` Your best is ${best}.` : ''}` : 'A position leaves this list after three clean answers in a row.',
+          gained,
+        ].join(' ')}
+        review={review}
+        primary={{ label: 'Go again', run: another }}
+        secondary={[back]}
+      />
+    );
+  }
   return (
     <DoneCard
       win={missed === 0}
@@ -212,11 +249,22 @@ function DrillDone({ id, saved, missed, lines, review, another }: { id: string; 
       body={[
         `${plural(lines, 'line')} played${missed ? `, ${plural(missed, 'move')} to keep working on` : ''}.`,
         dueNow > 0 ? `${plural(dueNow, 'move')} still due.` : nextDue ? `Next moves due ${whenDue(nextDue, Date.now())}.` : '',
+        gained,
       ].join(' ')}
       review={review}
       primary={dueNow > 0 ? { label: `Drill ${plural(dueNow, 'move')}`, run: another } : back}
       secondary={dueNow > 0 ? [back] : []}
     />
+  );
+}
+
+function NothingExtra({ data, kind }: { data: CourseData; kind: DrillKind }) {
+  return (
+    <section className="empty">
+      <h1 tabIndex={-1}>{kind === 'trouble' && data.stats.drilling > 0 ? 'No trouble spots' : 'Nothing to play yet'}</h1>
+      <p>{kind === 'trouble' && data.stats.drilling > 0 ? 'Moves you miss in a drill turn up here until you get them right three times in a row.' : 'Lines join in after three clean recalls.'}</p>
+      <a className="btn btn-main" href={to.course(data.course.id)}>Back to the course</a>
+    </section>
   );
 }
 
@@ -245,10 +293,11 @@ interface RunnerProps {
   mode: SessionMode;
   autoUntil: number;
   tally?: string;
+  tag?: string;
   renderDone: (result: RunResult) => React.ReactNode;
 }
 
-function Runner({ course, line, mode, autoUntil, tally, renderDone }: RunnerProps) {
+function Runner({ course, line, mode, autoUntil, tally, tag = 'Drill', renderDone }: RunnerProps) {
   const testing = mode === 'recall' || mode === 'drill';
   const chapter = chapterOf(course, line.chapterId);
   const reduced = useReducedMotion();
@@ -277,9 +326,16 @@ function Runner({ course, line, mode, autoUntil, tally, renderDone }: RunnerProp
         saved.current.catch((e) => setSaveError(asError(e)));
       }
       say(before, next, event);
+      if (next.phase === 'done') sound('done');
+      else if (event.type === 'play') sound(next.phase === 'correction' ? 'bad' : 'good');
+      else if (event.type === 'advance' && next.ply > before.ply) sound('move');
     },
     [course.id],
   );
+
+  const forks = useMemo(() => (testing ? new Map<string, ForkMove[]>() : findForks(extractLines(course))), [course, testing]);
+  const prompts = useMemo(() => (mode === 'guided' && readLocal(WHY_KEY) !== 'off' ? whyPrompts(line) : []), [mode, line]);
+  const [answered, setAnswered] = useState<number[]>([]);
 
   const { ply, phase, hint } = state;
   const steps = line.steps;
@@ -322,10 +378,12 @@ function Runner({ course, line, mode, autoUntil, tally, renderDone }: RunnerProp
   }, [phase, reveal]);
 
   const needsNext = holdForReading || phase === 'explain';
+  const asking = phase === 'explain' && prompts.includes(ply - 1) && !answered.includes(ply - 1);
   const next = () => {
     if (look !== null) return setLook(look + 1 >= ply ? null : look + 1);
     if (!begun) return setBegun(true);
     if (phase === 'correction') return retry();
+    if (asking) return setAnswered([...answered, ply - 1]);
     if (needsNext) send({ type: 'advance' });
   };
   const retry = () => {
@@ -376,7 +434,7 @@ function Runner({ course, line, mode, autoUntil, tally, renderDone }: RunnerProp
           <p>{done || !testing ? chapterName(chapter) : mode === 'drill' ? 'Any of your lines' : 'From memory'}</p>
         </div>
         {mode === 'drill' ? (
-          <span className="mode-tag">Drill</span>
+          <span className="mode-tag">{tag}</span>
         ) : (
           <ol className="ladder" aria-label="Steps for this line">
             {LADDER.map((m) => (
@@ -405,14 +463,17 @@ function Runner({ course, line, mode, autoUntil, tally, renderDone }: RunnerProp
             <div className="prose"><Prose text={chapter?.intro ?? ''} /></div>
           </Panel>
         ) : (
-          <Coach state={state} side={side} testing={testing} alternative={alternative} reveal={reveal} />
+          <>
+            <Coach state={state} side={side} testing={testing} alternative={alternative} reveal={reveal} asking={asking} />
+            {!testing && played?.by === 'opponent' && (phase === 'await' || phase === 'opponent') && ply > autoUntil && <OtherReplies course={course} options={forks.get(played.keyBefore)} played={played.uci} />}
+          </>
         )}
 
         {done && look === null && <Epilogues line={line} side={side} open={reply} onOpen={setReply} />}
         <div className="controls">
           {(look !== null || !begun || needsNext) && !done && (
             <button type="button" className="btn btn-main" onClick={next}>
-              {look !== null ? 'Forward' : !begun ? 'Start the line' : 'Next'} <kbd>Space</kbd>
+              {look !== null ? 'Forward' : !begun ? 'Start the line' : asking ? 'Show the reason' : 'Next'} <kbd>Space</kbd>
             </button>
           )}
           {look !== null && done && <button type="button" className="btn btn-main" onClick={() => setLook(null)}>Back to the result</button>}
@@ -486,7 +547,7 @@ function Explanation({ step, hidden }: { step?: LineStep; hidden?: boolean }) {
   );
 }
 
-function Coach({ state, side, testing, alternative, reveal }: { state: SessionState; side: Course['side']; testing: boolean; alternative?: string; reveal: boolean }) {
+function Coach({ state, side, testing, alternative, reveal, asking }: { state: SessionState; asking: boolean; side: Course['side']; testing: boolean; alternative?: string; reveal: boolean }) {
   const { line, ply, phase, mode, hint } = state;
   const step = line.steps[ply];
   const played = line.steps[ply - 1];
@@ -507,7 +568,7 @@ function Coach({ state, side, testing, alternative, reveal }: { state: SessionSt
     return (
       <Panel eyebrow={mode === 'watch' ? 'Your move' : 'Correct'} title={moveLabel(played.fenBefore, played.san)} tone={mode === 'watch' ? undefined : 'good'}>
         {alt}
-        <Explanation step={played} />
+        {asking ? <p><strong>Why this move?</strong> Say the idea to yourself, then check it against the author's.</p> : <Explanation step={played} />}
       </Panel>
     );
   }

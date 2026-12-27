@@ -63,6 +63,13 @@ export interface CourseSource {
   authors: string[];
 }
 
+/** A step on the learning path. Chapters are learned in this order. */
+export interface PathSection {
+  title: string;
+  about?: string;
+  chapterIds: string[];
+}
+
 export interface Course {
   id: string;
   title: string;
@@ -75,6 +82,10 @@ export interface Course {
    * preferred first. Positions without an entry use the author's first non-discouraged move.
    */
   choices: Record<PosKey, string[]>;
+  /** The learner's own chapter order. Affects only the order of lines, never which moves are learned. */
+  sections?: PathSection[];
+  /** Positions left to another course. Lines stop here, and nothing after them is trained. */
+  skipped?: PosKey[];
 }
 
 /** A learner position where the study gives more than one move. */

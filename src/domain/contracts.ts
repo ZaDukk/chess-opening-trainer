@@ -154,6 +154,8 @@ export interface StoreApi {
   recordEffect(courseId: string, effect: SessionEffect, now?: number): Promise<void>;
   unlockLine(courseId: string, lineId: string): Promise<void>;
   drillQueue(courseId: string, max?: number): Promise<{ line: Line; autoUntil: number }[]>;
+  survivalQueue(courseId: string): Promise<{ line: Line; autoUntil: number }[]>;
+  troubleQueue(courseId: string, max?: number): Promise<{ line: Line; autoUntil: number; spots: PosKey[] }[]>;
   stats(courseId: string): Promise<CourseStats>;
   /** Reviews since a time, oldest first, for one course or all. */
   getReviewLogs(since: number, courseId?: string): Promise<ReviewLogRecord[]>;

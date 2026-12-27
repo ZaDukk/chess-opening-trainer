@@ -12,6 +12,7 @@ Plan: `docs/PLAN.md`. Progress and next items: `docs/COMMIT_PLAN.md`. Evidence b
 | `src/domain/` | integrator | Data model (`types.ts`) and the API each area exports (`contracts.ts`) |
 | `src/import/`, `src/chess/`, `src/engine/` | chess-import | Study import, move tree, Stockfish |
 | `src/learning/`, `src/db/` | learning-engine | Sessions, FSRS, unlocking, storage |
+| `src/repertoire/` | repertoire | Clashes between courses, gaps, Lichess sign-in |
 | `src/ui/`, `src/main.tsx` | ui-game | Everything on screen |
 | `tests/e2e/` | reviewer | Browser tests |
 
@@ -24,6 +25,7 @@ Import other areas only through their `index.ts`. Contract changes go through th
 - Convert only books the learner has a legitimate copy of; results stay in the ignored `books/` folder.
 - Respect a study owner's export setting. If Lichess refuses, say why; don't work around it.
 - A hinted answer is not a recall. The engine is never visible during recall or drill.
+- Chapter order (`learningPath`) only sorts lines. It must never change which lines exist, their ids or their moves.
 - `src/learning/` stays pure: no I/O, no `Date.now()`; the clock is a parameter.
 - Cards are keyed by position (`posKey`), never by chapter path, so transpositions and re-imports keep progress.
 - chessground and chessops are GPL, so this project is GPL-3.0-or-later.

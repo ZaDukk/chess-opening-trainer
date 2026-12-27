@@ -13,6 +13,8 @@ import { DrillPage, LearnPage } from './screens/Train';
 const ChoicesPage = lazy(() => import('./screens/Choices').then((m) => ({ default: m.ChoicesPage })));
 const EditorPage = lazy(() => import('./screens/Editor').then((m) => ({ default: m.EditorPage })));
 const ImportPage = lazy(() => import('./screens/Import').then((m) => ({ default: m.ImportPage })));
+const MapPage = lazy(() => import('./screens/Map').then((m) => ({ default: m.MapPage })));
+const RepertoirePage = lazy(() => import('./screens/Repertoire').then((m) => ({ default: m.RepertoirePage })));
 const ReviewPage = lazy(() => import('./screens/Import').then((m) => ({ default: m.ReviewPage })));
 
 export function App() {
@@ -50,6 +52,7 @@ export function App() {
       {!training && (
         <nav className="top" aria-label="Main">
           <a className="brand" href={to.home()}><Mark />Opening Trainer</a>
+          <a className="top-text" href={to.repertoire()}>Repertoire</a>
           <a className="top-link" href={to.settings()} aria-label="Settings"><Gear /></a>
         </nav>
       )}
@@ -68,12 +71,14 @@ function Screen({ route }: { route: Route }) {
     case 'home': return <HomePage />;
     case 'import': return <ImportPage />;
     case 'review': return <ReviewPage />;
+    case 'repertoire': return <RepertoirePage />;
     case 'settings': return <SettingsPage />;
     case 'course': return <CoursePage key={route.id} id={route.id} />;
     case 'choices': return <ChoicesPage key={route.id} id={route.id} />;
     // Keyed by line and step so each run starts from freshly loaded progress.
     case 'learn': return <LearnPage key={`${route.lineId}/${route.mode}`} id={route.id} lineId={route.lineId} mode={route.mode} />;
-    case 'drill': return <DrillPage key={route.id} id={route.id} />;
+    case 'drill': return <DrillPage key={`${route.id}/${route.kind}`} id={route.id} kind={route.kind} />;
+    case 'map': return <MapPage key={route.id} id={route.id} />;
     case 'edit': return <EditorPage key={`${route.id}/${route.chapterId}`} id={route.id} chapterId={route.chapterId} nodeId={route.nodeId} />;
     case 'missing': return <Missing />;
   }

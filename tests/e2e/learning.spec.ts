@@ -161,8 +161,8 @@ test('castling by moving the king onto the rook is correct', async ({ page }) =>
   await importStudy(page);
   await openLine(page, 'Main line', 'recall');
   await page.goto(`/#/course/${COURSE_ID}`);
-  await page.locator('.trail-chapter', { hasText: 'Quiet lines' }).locator('summary').click();
-  await page.locator('.trail-chapter', { hasText: 'Quiet lines' }).locator('.stop button').click();
+  await page.locator('summary', { hasText: 'Quiet lines' }).click();
+  await page.locator('.trail-chapter').filter({ has: page.locator('summary', { hasText: 'Quiet lines' }) }).locator('.stop button').click();
   await page.getByRole('link', { name: 'I know it already' }).click();
   for (const uci of QUIET_LINE.slice(0, 3)) await answer(page, uci);
   await expect(yourMove(page)).toBeVisible();

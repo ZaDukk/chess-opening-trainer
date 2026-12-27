@@ -3,8 +3,10 @@ import { exportBackup, importBackup } from '../../db';
 import { Confirm, Notice, PageHead } from '../components/bits';
 import * as I from '../components/icons';
 import { plural } from '../lib/chessText';
-import { setTheme, type Theme, useTheme } from '../lib/prefs';
+import { WHY_KEY } from '../lib/game';
+import { readLocal, setTheme, type Theme, useTheme, writeLocal } from '../lib/prefs';
 import { to } from '../lib/router';
+import { setSound, sound, soundOn } from '../lib/sound';
 import { asError } from '../lib/useAsync';
 
 const THEMES: [Theme, string][] = [['system', 'Match my device'], ['light', 'Light'], ['dark', 'Dark']];
@@ -13,6 +15,8 @@ export function SettingsPage() {
   const theme = useTheme();
   const [message, setMessage] = useState<{ tone: 'good' | 'bad'; title: string; body?: string }>();
   const [pending, setPending] = useState<string>();
+  const [sounds, setSounds] = useState(soundOn);
+  const [why, setWhy] = useState(readLocal(WHY_KEY) !== 'off');
 
   const save = async () => {
     try {
@@ -50,6 +54,17 @@ export function SettingsPage() {
             </label>
           ))}
         </div>
+      </section>
+      <section>
+        <h2>Practice</h2>
+        <label className="check">
+          <input type="checkbox" checked={why} onChange={(e) => { setWhy(e.target.checked); writeLocal(WHY_KEY, e.target.checked ? null : 'off'); }} />
+          Ask me why before showing some explanations
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={sounds} onChange={(e) => { setSounds(e.target.checked); setSound(e.target.checked); sound('good'); }} />
+          Play sounds
+        </label>
       </section>
       <section>
         <h2>Backup</h2>

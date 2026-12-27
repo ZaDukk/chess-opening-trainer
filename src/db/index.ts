@@ -2,8 +2,8 @@ import { extractLines } from '../chess';
 import type { CourseStats, SessionEffect } from '../domain/contracts';
 import type { CardRecord, Course, Line, LineProgress, PosKey, ReviewLogRecord } from '../domain/types';
 import {
-  applyAttempt, applyRecall, buildDrillQueue, computeStages, drillableLines, drillCards, isDue, newCard, recallCounts,
-  retrievability, unlockAnyway,
+  applyAttempt, applyRecall, buildDrillQueue, computeStages, coverKeys, drillableLines, drillCards, isDue, newCard, recallCounts,
+  retrievability, survivalOrder, troubleSpots, unlockAnyway,
 } from '../learning';
 import { BACKUP_FORMAT, BACKUP_VERSION, parseBackup, type Backup } from './backup';
 import { allTables, db } from './schema';
@@ -188,6 +188,21 @@ export async function unlockLine(courseId: string, lineId: string): Promise<void
 export async function drillQueue(courseId: string, max?: number): Promise<{ line: Line; autoUntil: number }[]> {
   const { lines, progress, cards } = await readCourse(courseId);
   return buildDrillQueue(lines, progress, cards, Date.now(), max);
+}
+
+/** Every drillable line in random order, for survival. */
+export async function survivalQueue(courseId: string): Promise<{ line: Line; autoUntil: number }[]> {
+  const { lines, progress } = await readCourse(courseId);
+  return survivalOrder(drillableLines(lines, progress), Math.random);
+}
+
+/** Lines that cover the positions the learner keeps getting wrong, worst first. */
+export async function troubleQueue(courseId: string, max = 5): Promise<{ line: Line; autoUntil: number; spots: PosKey[] }[]> {
+  const { lines, progress, cards } = await readCourse(courseId);
+  const pool = drillCards(lines, progress, cards);
+  const logs = await db.logs.where('courseId').equals(courseId).sortBy('at');
+  const spots = new Set(troubleSpots(logs).map((id) => id.slice(courseId.length + 1)).filter((key) => pool.has(key)).slice(0, 8));
+  return coverKeys(drillableLines(lines, progress), spots, max).map((q) => ({ ...q, spots: q.line.steps.map((s) => s.keyBefore).filter((k) => spots.has(k)) }));
 }
 
 export async function stats(courseId: string): Promise<CourseStats> {

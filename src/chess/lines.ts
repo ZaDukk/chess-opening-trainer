@@ -1,6 +1,7 @@
 import type { Chapter, Course, Decision, Line, LineStep, MoveNode, PosKey } from '../domain/types';
 import { isDiscouraged } from './discouraged';
 import { hash } from './hash';
+import { learningPath } from './path';
 import { turnOf } from './position';
 
 interface Option {
@@ -41,6 +42,7 @@ function indexPositions(course: Course): Map<PosKey, LearnerPosition> {
 
 /** Moves to train, preferred first. Empty when the author advises against everything shown. */
 function trainedMoves(course: Course, key: PosKey, position: LearnerPosition): string[] {
+  if (course.skipped?.includes(key)) return [];
   const chosen = (course.choices[key] ?? []).filter((uci) => position.options.has(uci));
   if (chosen.length > 0) return [...new Set(chosen)];
   for (const [uci, option] of position.options) if (!option.discouraged) return [uci];
@@ -68,7 +70,7 @@ function walkTrained(
       let accepted: string[] = [];
       let next = children;
       if (position) {
-        onLearnerTurn?.(keyBefore, position);
+        if (!course.skipped?.includes(keyBefore)) onLearnerTurn?.(keyBefore, position);
         accepted = trainedMoves(course, keyBefore, position);
         next = accepted.flatMap((uci) => children.find((n) => n.uci === uci) ?? []);
       }
@@ -186,13 +188,23 @@ export function extractLines(course: Course): Line[] {
   const prefixes = new Set<string>();
   for (const { moves } of paths) for (let i = moves.lastIndexOf(' '); i > moves.indexOf('|'); i = moves.lastIndexOf(' ', i - 1)) prefixes.add(moves.slice(0, i));
 
+  // Which lines exist, and which chapter owns them, always follows the study, so reordering never costs progress.
+  const known = new Set<string>();
+  const chosen = paths.filter(({ steps, complete, moves }) => {
+    if ((!complete && prefixes.has(moves)) || steps.every((s) => known.has(stepKey(s)))) return false;
+    for (const step of steps) known.add(stepKey(step));
+    return true;
+  });
+  const place = new Map(learningPath(course).flatMap((s) => s.chapterIds).map((id, i) => [id, i]));
+  chosen.sort((a, b) => place.get(a.chapter.id)! - place.get(b.chapter.id)!);
+
   const seen = new Set<string>();
   const names = new Map<string, Set<string>>();
   const lines: Line[] = [];
-  for (const { chapter, steps, complete, moves } of paths) {
-    if (!complete && prefixes.has(moves)) continue;
-    const newFrom = steps.findIndex((s) => !seen.has(stepKey(s)));
-    if (newFrom === -1) continue;
+  for (const { chapter, steps, moves } of chosen) {
+    const firstNew = steps.findIndex((s) => !seen.has(stepKey(s)));
+    // In another order a line can be covered by those before it. It is then told apart by its last move.
+    const newFrom = firstNew === -1 ? steps.length - 1 : firstNew;
     for (const step of steps) seen.add(stepKey(step));
     let taken = names.get(chapter.id);
     if (!taken) names.set(chapter.id, (taken = new Set()));
